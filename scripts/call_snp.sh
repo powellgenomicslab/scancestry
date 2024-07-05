@@ -1,1 +1,0 @@
-# Call SNPs from BAM file using cellSNPlite 
