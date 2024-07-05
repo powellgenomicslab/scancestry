@@ -1,0 +1,10 @@
+# build the image with the name "firstbuild" 
+# docker build blakebowen/firstbuild
+# open interactive terminal in the image:
+# docker run -it --rm blakebowen/firstbuild
+
+
+# BUILDING the image:
+# builds it for LINUX x86_64 architecture 
+# docker buildx build --platform linux/amd64 -t blakebowen/scancestry .
+# docker run -it --rm blakebowen/scancestry

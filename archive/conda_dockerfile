@@ -1,0 +1,39 @@
+# syntax=docker/dockerfile:1
+FROM rockylinux:9
+WORKDIR /src
+RUN yum -y update
+RUN mkdir -p /src/miniconda3 && \
+    curl "https://repo.anaconda.com/miniconda/Miniconda3-latest-Linux-x86_64.sh" -o /src/miniconda3/miniconda.sh && \
+    bash /src/miniconda3/miniconda.sh -b -u -p /src/miniconda3 && \
+    rm -rf /src/miniconda3/miniconda.sh && \
+    export PATH=/src/miniconda3/bin:$PATH && \
+    conda install python
+
+
+# # install linux packages with yum
+# RUN yum -y update && \
+#     yum -y install bzip2 git gcc gcc-c++ make zlib-devel
+
+# # install github packages:
+# RUN git clone https://github.com/e-jorsboe/fastNGSadmix.git && \
+#     cd fastNGSadmix && \
+#     make
+
+
+# RUN curl -Ls https://micro.mamba.pm/api/micromamba/linux-64/latest | tar -xvj bin/micromamba
+# RUN micromamba install \
+#     -y --prefix ${MAMBA_ROOT_PREFIX} \
+#     -c conda-forge \
+#     -c bioconda \
+#     python \
+#     R \
+#     samtools \
+#     bcftools \
+#     star \
+#     seqtk \
+#     fastp \
+#     fastq-pair \
+#     sinto \
+#     snakemake \
+#     plink2 \
+#     glimpse-bio
