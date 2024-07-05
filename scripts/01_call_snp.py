@@ -16,13 +16,13 @@ parser.add_argument('--vcf', required=True, help='Input VCF file')
 parser.add_argument('--chrom', required=True, help='Chromosome number eg. "chr1,chr2" or "1,2". Ensure that chr nomenclature in bam and vcf matches')
 
 # check that chr annotation matches for the input VCF and BAM
-print("checking genome nomenclature for vcf and bam files.")
-compare_vcf_bam_script = os.path.join(__location__, "compare_vcf_bam_genome.sh") 
+print('checking genome nomenclature for vcf and bam files.')
+compare_vcf_bam_script = os.path.join(__location__, 'compare_vcf_bam_genome.sh')
 compare_cmd = f'{compare_vcf_bam_script} {args.bam} {args.vcf}'
 return_code = subprocess.run(compare_cmd, shell = True).returncode
 
 if return_code != 0:
-    sys.exit("Chromosome nomenclature for --vcf and --bam does not match")
+    sys.exit('Chromosome nomenclature for --vcf and --bam does not match')
 
 # cellsnp-lite command
 cellsnp_cmd = f'cellsnp-lite -s {args.bam} \
