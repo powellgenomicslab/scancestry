@@ -4,6 +4,8 @@ import subprocess
 import os 
 import sys 
 
+# USAGE :
+
 __location__ = os.path.realpath(
     os.path.join(os.getcwd(), os.path.dirname(__file__)))
 
@@ -13,16 +15,27 @@ parser = argparse.ArgumentParser(
 parser.add_argument('--bam', required = True, help = 'Input cellranger bam')
 parser.add_argument('--outdir', required=True, help='Output directory')
 parser.add_argument('--vcf', required=True, help='Input VCF file')
-parser.add_argument('--chrom', required=True, help='Chromosome number eg. "chr1,chr2" or "1,2". Ensure that chr nomenclature in bam and vcf matches')
+parser.add_argument('--chrom', required=True, help='Chromosome number eg. "chr1,chr2" Ensure that chr nomenclature in bam and vcf matches')
+
+# Parse the arguments
+args = parser.parse_args()
 
 # check that chr annotation matches for the input VCF and BAM
-print('checking genome nomenclature for vcf and bam files.')
+print('Checking genome nomenclature for vcf and bam files.')
 compare_vcf_bam_script = os.path.join(__location__, 'compare_vcf_bam_genome.sh')
 compare_cmd = f'{compare_vcf_bam_script} {args.bam} {args.vcf}'
 return_code = subprocess.run(compare_cmd, shell = True).returncode
 
 if return_code != 0:
-    sys.exit('Chromosome nomenclature for --vcf and --bam does not match')
+    sys.exit('❌ Chromosome nomenclature for --vcf and --bam does not match')
+else:
+    print('✅ Chromosome nomenclature matches for vcf and bam!')
+
+print('🏃 Running cellsnp-lite ...')
+
+# generate vcf filename 
+chrs = args.chrom.split(",")
+vcf_chr = args.vcf
 
 # cellsnp-lite command
 cellsnp_cmd = f'cellsnp-lite -s {args.bam} \
@@ -33,8 +46,10 @@ cellsnp_cmd = f'cellsnp-lite -s {args.bam} \
      --minCOUNT 1 \
      --gzip \
      --genotype \
-     --chrom {args.chr} \
+     --chrom {args.chrom} \
      --UMItag None \
      --cellTAG None'
 
-suprocess.run(cellsnp_cmd, shell=True)
+subprocess.run(cellsnp_cmd, shell=True)
+
+
