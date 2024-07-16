@@ -13,7 +13,6 @@
 . /home/${USER}/micromamba/etc/profile.d/micromamba.sh
 micromamba activate scancestry-env
 
-
 # TEST OUT WITH CHR10
 BAM=/directflow/SCCGGroupShare/projects/blabow/scancestry/test_data/0_P5-RZ725_chr.bam
 VCF=/directflow/SCCGGroupShare/projects/data/reference_data/HGDP_1000G/gnomad_prepared/gnomad.genomes.v3.1.2.hgdp_tgp.chr10.vcf.bgz
