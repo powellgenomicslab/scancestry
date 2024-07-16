@@ -19,7 +19,7 @@ RUN micromamba install \
     samtools \
     bcftools \
     plink2 \
-    glimpse-bio \
+    glimpse-bio=1 \
     cellsnp-lite 
 
 RUN micromamba clean --all --yes
@@ -30,10 +30,3 @@ RUN curl -Ls http://csg.sph.umich.edu/chaolong/LASER/LASER-2.04.tar.gz | tar xvz
 RUN git clone https://github.com/e-jorsboe/fastNGSadmix.git && \
     cd fastNGSadmix && \
     make
-
-# install cellranger-atac
-
-# TODO:
-# [] install perl for the vcf2beagle script
-# (curl -L http://xrl.us/installperlnix | bash)
-# [] 
