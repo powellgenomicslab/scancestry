@@ -30,3 +30,8 @@ RUN curl -Ls http://csg.sph.umich.edu/chaolong/LASER/LASER-2.04.tar.gz | tar xvz
 RUN git clone https://github.com/e-jorsboe/fastNGSadmix.git && \
     cd fastNGSadmix && \
     make
+
+# copy scancestry scripts into the docker image
+RUN mkdir scancestry
+COPY scripts scancestry/scripts
+RUN chmod +x scancestry/scripts/*
