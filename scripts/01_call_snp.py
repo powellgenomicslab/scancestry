@@ -5,6 +5,7 @@ import os
 import sys 
 
 # USAGE :
+# python /directflow/SCCGGroupShare/projects/blabow/scancestry/scripts/01_call_snp.py --bam=${BAM} --vcf=${VCF} --outdir=${OUTDIR} --chrom=${CHROM}
 
 __location__ = os.path.realpath(
     os.path.join(os.getcwd(), os.path.dirname(__file__)))
@@ -15,7 +16,7 @@ parser = argparse.ArgumentParser(
 parser.add_argument('--bam', required = True, help = 'Input cellranger bam')
 parser.add_argument('--outdir', required=True, help='Output directory')
 parser.add_argument('--vcf', required=True, help='Input VCF file')
-parser.add_argument('--chrom', required=True, help='Chromosome number eg. "chr1,chr2" Ensure that chr nomenclature in bam and vcf matches')
+parser.add_argument('--chrom', required=True, help='Chromosome number eg. "chr1,chr2", Ensure that chr nomenclature in bam and vcf matches')
 
 # Parse the arguments
 args = parser.parse_args()
@@ -51,5 +52,5 @@ cellsnp_cmd = f'cellsnp-lite -s {args.bam} \
      --cellTAG None'
 
 subprocess.run(cellsnp_cmd, shell=True)
-
+print('✅ cellsnp-lite complete!')
 
