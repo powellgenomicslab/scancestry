@@ -5,20 +5,23 @@ import os
 import sys 
 
 # USAGE :
+# run for each chromosome separately 
 # python /directflow/SCCGGroupShare/projects/blabow/scancestry/scripts/01_call_snp.py --bam=${BAM} --vcf=${VCF} --outdir=${OUTDIR} --chrom=${CHROM}
+
+# TODO:
+# [] functionalise the program for consistency with other scripts ??
 
 __location__ = os.path.realpath(
     os.path.join(os.getcwd(), os.path.dirname(__file__)))
 
 parser = argparse.ArgumentParser(
-    description='wrapper for execution of cellsnp-lite')
+    description='Wrapper for execution of cellsnp-lite: calls SNPs from a 10x BAM')
 
-parser.add_argument('--bam', required = True, help = 'Input cellranger bam')
+parser.add_argument('--bam', required=True, help='Input cellranger bam')
 parser.add_argument('--outdir', required=True, help='Output directory')
-parser.add_argument('--vcf', required=True, help='Input VCF file')
-parser.add_argument('--chrom', required=True, help='Chromosome number eg. "chr1,chr2", Ensure that chr nomenclature in bam and vcf matches')
+parser.add_argument('--vcf', required=True, help='Input VCF file containing candidate SNPs: currently only works with VCF for a single chromosome')
+parser.add_argument('--chrom', required=True, help='Chromosome number eg. "chr1", Ensure that chr nomenclature in bam and vcf matches')
 
-# Parse the arguments
 args = parser.parse_args()
 
 # check that chr annotation matches for the input VCF and BAM
@@ -32,15 +35,18 @@ if return_code != 0:
 else:
     print('✅ Chromosome nomenclature matches for vcf and bam!')
 
-print('🏃 Running cellsnp-lite ...')
+print('🏃 Running cellsnp-lite SNP calling...')
 
 # generate vcf filename 
 chrs = args.chrom.split(",")
 vcf_chr = args.vcf
 
+# make the output directories if they don't already exist
+os.makedirs(f'{args.outdir}/{args.chrom}', exist_ok=True) 
+
 # cellsnp-lite command
 cellsnp_cmd = f'cellsnp-lite -s {args.bam} \
-     -O {args.outdir} \
+     -O {args.outdir}/{args.chrom} \
      -T {args.vcf} \
      -p 20 \
      --minMAF 0 \
@@ -52,5 +58,9 @@ cellsnp_cmd = f'cellsnp-lite -s {args.bam} \
      --cellTAG None'
 
 subprocess.run(cellsnp_cmd, shell=True)
-print('✅ cellsnp-lite complete!')
+print('✅ cellsnp-lite SNP calling complete!')
 
+print('📁 Indexing cellsnp-lite output vcf...')
+index_cmd = f'tabix -p vcf {args.outdir}/{args.chrom}/cellSNP.cells.vcf.gz'
+subprocess.run(index_cmd, shell=True)
+print('✅ cellsnp-lite output vcf indexing complete!')
