@@ -9,7 +9,9 @@ import sys
 # python /directflow/SCCGGroupShare/projects/blabow/scancestry/scripts/01_call_snp.py --bam=${BAM} --vcf=${VCF} --outdir=${OUTDIR} --chrom=${CHROM}
 
 # TODO:
-# [] functionalise the program for consistency with other scripts ??
+# [] functionalise the program for consistency with other scripts
+# [] improve error handling
+# [] validate arguments before running
 
 __location__ = os.path.realpath(
     os.path.join(os.getcwd(), os.path.dirname(__file__)))

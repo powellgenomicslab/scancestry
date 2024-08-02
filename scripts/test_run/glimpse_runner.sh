@@ -3,7 +3,7 @@
 #$ -V
 #$ -r yes
 #$ -l mem_requested=8G
-#$ -pe smp 10
+#$ -pe smp 4
 #$ -N glimpse
 #$ -q short.q
 #$ -e /directflow/SCCGGroupShare/projects/blabow/scancestry/test_outdir/logs/glimpse.stderr
@@ -26,7 +26,7 @@ GLIMPSE_CHUNKS=/directflow/SCCGGroupShare/projects/data/reference_data/HGDP_1000
 GLIMPSE_MAP=/directflow/SCCGGroupShare/projects/DrewNeavin/software/glimpse/map_w_chr/chr10.b38.gmap.gz
 GLIMPSE_OUTDIR=/directflow/SCCGGroupShare/projects/blabow/scancestry/test_outdir/glimpse
 GLIMPSE_LOG=/directflow/SCCGGroupShare/projects/blabow/scancestry/test_outdir/logs/glimpse.log
-THREADS=10
+THREADS=4 # use same nthreads as nprocessors requested (-pe flag)
 
 mkdir -p ${GLIMPSE_OUTDIR}
 
