@@ -7,30 +7,47 @@ import re
 import pandas as pd 
 from concurrent.futures import ProcessPoolExecutor
 from itertools import repeat
+from utility_functions import validate_file, validate_directory
 
 # TODO:
 #  [] Improve error handling: cancel all glimpse phase processes if there is an error in one
 #  [] check for valid inputs
 #  [] todo: utilitiy function to handle the subprocesses and propagate the errors / stdouts, less repeated code - can be used across multiple scripts. 
+#       [] needs to run the commands print, them to stdout, handle/propagate the errors correctly and be reusable across muliple (ideally all) cmdline tools  
 
 # REFER TO GLMPSE 1 manual: https://odelaneau.github.io/GLIMPSE/glimpse1/ 
 
 def parse_arguments():
-
     parser = argparse.ArgumentParser(
-        description='wrapper for execution of GLIMPSE: performs phasing for the cellsnp-lite SNP calls VCF.')
+        description='Wrapper for execution of GLIMPSE: performs phasing for the cellsnp-lite SNP calls VCF.')
 
-    parser.add_argument('--vcf', required=True, help='Input VCF file containing candidate SNPs: currently only works with VCF for a single chromosome')
-    parser.add_argument('--chrom', required=True, help='Chromosome number eg. "chr1"')
-    parser.add_argument('--input-snps', required=True, help='Input snps directory - corresponds to the cellsnp-lite output directory containing VCFs')
-    parser.add_argument('--chunks', required=True, help='Glimpse chunk coords for provided chromosome')
-    parser.add_argument('--genome-map', required=True, help='File containing the genomic map for glimpse')
-    parser.add_argument('--outdir', required=True, help='Output directory for glimpse')
-    parser.add_argument('--log', required=True, help='File to save glimpse log') # TODO make it optional to provide log file ?
-    parser.add_argument('--min-info', type=float, default=0.9, help='Minimum threshold for GLIMPSE INFO score, which measures imputation quality')
-    parser.add_argument('--threads', type=int, default=1, help='Number of threads to use')
+    parser.add_argument('--vcf', required=True, type=lambda x: validate_file(x, '--vcf'),
+                        help='Path to input reference VCF file containing candidate SNPs: currently only works with VCF for a single chromosome')
+    parser.add_argument('--chrom', required=True,
+                        help='Chromosome number eg. "chr1"')
+    parser.add_argument('--input-snps', required=True, type=lambda x: validate_directory(x, '--input-snps'),
+                        help='Input snps directory - corresponds to the cellsnp-lite output directory containing VCFs')
+    parser.add_argument('--chunks', required=True, type=lambda x: validate_file(x, '--chunks'),
+                        help='Glimpse chunk coords for provided chromosome')
+    parser.add_argument('--genome-map', required=True, type=lambda x: validate_file(x, '--genome-map'),
+                        help='File containing the genomic map for glimpse')
+    parser.add_argument('--outdir', required=True, type=lambda x: validate_directory(x, '--outdir'),
+                        help='Output directory for glimpse')
+    parser.add_argument('--log', required=False,
+                        help='File to save glimpse log')
+    parser.add_argument('--min-info', type=float, default=0.9,
+                        help='Minimum threshold for GLIMPSE INFO score, which measures imputation quality')
+    parser.add_argument('--threads', type=int, default=1,
+                        help='Number of threads to use')
 
-    return parser.parse_args()
+    args = parser.parse_args()
+
+    # Optional validation: Check if --log is provided and is a valid file path
+    if args.log:
+        if not os.path.isdir(os.path.dirname(args.log)):
+            raise argparse.ArgumentTypeError(f"Directory for log file does not exist: {os.path.dirname(args.log)}")
+
+    return args
 
 
 def make_outdir(outdir, chrom):
@@ -138,25 +155,25 @@ def glimpse_ligate_chunks(chrom, outdir, threads, min_info):
     bcftools_index_process = subprocess.run(bcftools_index_cmd, shell=True, capture_output=True, text=True)
     print(bcftools_index_process.stdout)
     print(bcftools_index_process.stderr)
-
+ 
     if bcftools_index_process.returncode == 0:
         print(f'✅ GLIMPSE output bcf indexation complete!')
     else:
         print(f'❌ GLIMPSE output bcf indexation failed!')
 
     # convert bcf to vcf 
-    bcf_to_vcf_cmd = f'bcftools convert -Oz -o {outdir}/{chrom}/cellSNP.cells.phased.vcf {outdir}/{chrom}/cellSNP.cells.phased.bcf'
+    bcf_to_vcf_cmd = f'bcftools convert -Oz -o {outdir}/{chrom}/cellSNP.cells.phased.vcf.gz {outdir}/{chrom}/cellSNP.cells.phased.bcf'
     print(bcf_to_vcf_cmd)
     bcf_to_vcf_process = subprocess.run(bcf_to_vcf_cmd, shell=True, capture_output=True, text=True)
     print(bcf_to_vcf_process.stdout)
     print(bcf_to_vcf_process.stderr)
     if bcf_to_vcf_process.returncode == 0:
-        print(f'✅ bcf conversion to vcf indexation complete!')
+        print(f'✅ bcf conversion to vcf complete!')
     else:
-        print(f'❌ bcf conversion to vcf indexation failed!')
+        print(f'❌ bcf conversion to vcf failed!')
 
     # TODO: CellSNP GLIMPSE INFO filter 
-    filter_info_cmd = f"bcftools filter -i 'INFO/INFO > {min_info}' -O z -o {outdir}/{chrom}/cellSNP.cells.phased.fitered.info.{min_info}.vcf  {outdir}/{chrom}/cellSNP.cells.phased.vcf"
+    filter_info_cmd = f"bcftools filter -i 'INFO/INFO > {min_info}' -Oz -o {outdir}/{chrom}/cellSNP.cells.phased.fitered.info.{min_info}.vcf.gz  {outdir}/{chrom}/cellSNP.cells.phased.vcf.gz"
     print(filter_info_cmd)
     filter_info_process = subprocess.run(filter_info_cmd, shell=True, capture_output=True, text=True)
     print(filter_info_process.stdout)
@@ -167,7 +184,8 @@ def glimpse_ligate_chunks(chrom, outdir, threads, min_info):
         print(f'❌ GLIMPSE INFO filter indexation failed!')
 
     # index vcf 
-    tabix_index_cmd = f'tabix -p {outdir}/{chrom}/cellSNP.cells.phased.fitered.info.{min_info}.vcf'
+    tabix_index_cmd = f'tabix -p vcf {outdir}/{chrom}/cellSNP.cells.phased.fitered.info.{min_info}.vcf.gz'
+    print(tabix_index_cmd)
     tabix_index_process = subprocess.run(tabix_index_cmd, shell=True, capture_output=True, text=True)
     print(tabix_index_process.stdout)
     print(tabix_index_process.stderr)
@@ -178,28 +196,27 @@ def glimpse_ligate_chunks(chrom, outdir, threads, min_info):
 
     # TODO: cleanup the bcf if this is no longer used downstream?
 
-
 def main():
     args = parse_arguments()
     make_outdir(outdir=args.outdir, chrom=args.chrom)
     chunks_df = read_chunks(chunks=args.chunks)
 
-    #get the chunk indices to paralellize across 
+    # # get the chunk indices to paralellize across 
     chunk_numbers = chunks_df['chunk_number'].tolist()
 
-    # # run glimpse phasing in parallel across each chromosome chunk 
-    # with ProcessPoolExecutor(max_workers=args.threads) as executor:
-    #     executor.map(
-    #         glimpse_phase_chunk,
-    #         chunk_numbers,
-    #         repeat(chunks_df),
-    #         repeat(args.input_snps),
-    #         repeat(args.chrom),
-    #         repeat(args.vcf),
-    #         repeat(args.genome_map),
-    #         repeat(args.outdir),
-    #         repeat(args.log)
-    #     )
+    # # # run glimpse phasing in parallel across each chromosome chunk 
+    with ProcessPoolExecutor(max_workers=args.threads) as executor:
+        executor.map(
+            glimpse_phase_chunk,
+            chunk_numbers,
+            repeat(chunks_df),
+            repeat(args.input_snps),
+            repeat(args.chrom),
+            repeat(args.vcf),
+            repeat(args.genome_map),
+            repeat(args.outdir),
+            repeat(args.log)
+        )
 
     # ligate the chunks together into phased chromosome, convert to vcf and index 
     glimpse_ligate_chunks(chrom=args.chrom, outdir=args.outdir, threads=args.threads, min_info=args.min_info)

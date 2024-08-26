@@ -21,7 +21,7 @@ parser = argparse.ArgumentParser(
 
 parser.add_argument('--bam', required=True, help='Input cellranger bam')
 parser.add_argument('--outdir', required=True, help='Output directory')
-parser.add_argument('--vcf', required=True, help='Input VCF file containing candidate SNPs: currently only works with VCF for a single chromosome')
+parser.add_argument('--vcf', required=True, help='Path to input reference VCF file containing candidate SNPs: currently only works with VCF for a single chromosome')
 parser.add_argument('--chrom', required=True, help='Chromosome number eg. "chr1", Ensure that chr nomenclature in bam and vcf matches')
 
 args = parser.parse_args()

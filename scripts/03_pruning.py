@@ -13,8 +13,37 @@ def parse_arguments():
 
     return parser.parse_args()
 
-# rule cellSNP_vcf2plink
-# vcf to plink 
-def vcf_to_plink (vcf, outdir):
+def vcf_to_plink_drews (vcf, outdir, chrom, threads):
+    """ convert vcf file to plink file 
+
+    Args:
+        vcf (str): path to input vcf 
+        outdir (str): path to output vcf 
+    """
+    print(f'Converting vcf: {vcf} to plink at output directory: {outdir}')
+
+
+
+def vcf_to_plink_blakes (vcf, outdir, chrom, threads):
+    """ convert vcf file to plink file 
+
+    Args:
+        vcf (str): path to input vcf 
+        outdir (str): path to output vcf 
+    """
 
     print(f'Converting vcf: {vcf} to plink at output directory: {outdir}')
+
+def extract_shared_snps ():
+    """ filter each of the reference and query dataset, outputting a version of each containing only SNPs that are in both plink files """
+
+def prune():
+    """ Perform LD-pruning to remove highly correlated SNPs, retaining only one SNP from each LD block 
+    """
+
+def main():
+    args = parse_arguments()
+    vcf_to_plink(vcf=args.vcf, outdir=args.outdir, threads=args.threads)
+
+if __name__ == "__main__":
+    main()
