@@ -9,7 +9,9 @@ import sys
 # python /directflow/SCCGGroupShare/projects/blabow/scancestry/scripts/01_call_snp.py --bam=${BAM} --vcf=${VCF} --outdir=${OUTDIR} --chrom=${CHROM}
 
 # TODO:
-# [] functionalise the program for consistency with other scripts ??
+# [] functionalise the program for consistency with other scripts
+# [] improve error handling
+# [] validate arguments before running
 
 __location__ = os.path.realpath(
     os.path.join(os.getcwd(), os.path.dirname(__file__)))
@@ -19,7 +21,7 @@ parser = argparse.ArgumentParser(
 
 parser.add_argument('--bam', required=True, help='Input cellranger bam')
 parser.add_argument('--outdir', required=True, help='Output directory')
-parser.add_argument('--vcf', required=True, help='Input VCF file containing candidate SNPs: currently only works with VCF for a single chromosome')
+parser.add_argument('--vcf', required=True, help='Path to input reference VCF file containing candidate SNPs: currently only works with VCF for a single chromosome')
 parser.add_argument('--chrom', required=True, help='Chromosome number eg. "chr1", Ensure that chr nomenclature in bam and vcf matches')
 
 args = parser.parse_args()
