@@ -30,6 +30,9 @@ THREADS=4 # use same nthreads as nprocessors requested (-pe flag)
 
 mkdir -p ${GLIMPSE_OUTDIR}
 
+PYTHON=/directflow/SCCGGroupShare/projects/blabow/.conda/envs/scancestry-env/bin/python
+PYSCRIPT=/directflow/SCCGGroupShare/projects/blabow/scancestry/scripts/02_phasing.py
+
 # 2. Run GLIMPSE phasing
-echo "/directflow/SCCGGroupShare/projects/blabow/.conda/envs/scancestry-env/bin/python /directflow/SCCGGroupShare/projects/blabow/scancestry/scripts/02_phasing.py --vcf=${VCF} --chrom=${CHROM} --input-snps=${CELLSNP_OUTDIR} --outdir=${GLIMPSE_OUTDIR} --chunks=${GLIMPSE_CHUNKS} --map=${GLIMPSE_MAP} --log=${GLIMPSE_LOG} --threads=${THREADS}"
-/directflow/SCCGGroupShare/projects/blabow/.conda/envs/scancestry-env/bin/python /directflow/SCCGGroupShare/projects/blabow/scancestry/scripts/02_phasing.py --vcf=${VCF} --chrom=${CHROM} --input-snps=${CELLSNP_OUTDIR} --outdir=${GLIMPSE_OUTDIR} --chunks=${GLIMPSE_CHUNKS} --genome-map=${GLIMPSE_MAP} --log=${GLIMPSE_LOG} --threads=${THREADS}
+echo "${PYTHON} ${PYSCRIPT} --vcf=${VCF} --chrom=${CHROM} --input-snps=${CELLSNP_OUTDIR} --outdir=${GLIMPSE_OUTDIR} --chunks=${GLIMPSE_CHUNKS} --map=${GLIMPSE_MAP} --log=${GLIMPSE_LOG} --threads=${THREADS}"
+${PYTHON} ${PYSCRIPT} --vcf=${VCF} --chrom=${CHROM} --input-snps=${CELLSNP_OUTDIR} --outdir=${GLIMPSE_OUTDIR} --chunks=${GLIMPSE_CHUNKS} --genome-map=${GLIMPSE_MAP} --log=${GLIMPSE_LOG} --threads=${THREADS}

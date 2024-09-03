@@ -7,14 +7,17 @@ import re
 import pandas as pd 
 from concurrent.futures import ProcessPoolExecutor
 from itertools import repeat
-from utility_functions import validate_file, validate_directory
+from utility_functions import validate_file, validate_directory, make_outdir, run_subprocess
 
 # TODO:
 #  [] Improve error handling: cancel all glimpse phase processes if there is an error in one
 #  [] check for valid inputs
-#  [] todo: utilitiy function to handle the subprocesses and propagate the errors / stdouts, less repeated code - can be used across multiple scripts. 
-#       [] needs to run the commands print, them to stdout, handle/propagate the errors correctly and be reusable across muliple (ideally all) cmdline tools  
-
+#       [] --log
+#       [] --chr (maybe make a chr format checker function in utility scripts?)
+#  [x] todo: utilitiy function to handle the subprocesses and propagate the errors / stdouts, less repeated code - can be used across multiple scripts. 
+#       [x] needs to run the commands print, them to stdout, handle/propagate the errors correctly and be reusable across muliple (ideally all) cmdline tools 
+#       [] use run_subprocess function where appropriate 
+# 
 # REFER TO GLMPSE 1 manual: https://odelaneau.github.io/GLIMPSE/glimpse1/ 
 
 def parse_arguments():
@@ -22,8 +25,8 @@ def parse_arguments():
         description='Wrapper for execution of GLIMPSE: performs phasing for the cellsnp-lite SNP calls VCF.')
 
     parser.add_argument('--vcf', required=True, type=lambda x: validate_file(x, '--vcf'),
-                        help='Path to input reference VCF file containing candidate SNPs: currently only works with VCF for a single chromosome')
-    parser.add_argument('--chrom', required=True,
+                        help='Path to input reference VCF file containing candidate SNPs: currently only works with VCF for a single chromosome, must be indexed')
+    parser.add_argument('--chrom', required=True, type=str,
                         help='Chromosome number eg. "chr1"')
     parser.add_argument('--input-snps', required=True, type=lambda x: validate_directory(x, '--input-snps'),
                         help='Input snps directory - corresponds to the cellsnp-lite output directory containing VCFs')
@@ -50,9 +53,7 @@ def parse_arguments():
     return args
 
 
-def make_outdir(outdir, chrom):
-    # make the output directory if they don't already exist 
-    os.makedirs(f'{outdir}/{chrom}', exist_ok=True) 
+
 
 def read_chunks(chunks):
     # read in the table defining the chunked genome, read in the required columns only 
@@ -198,7 +199,7 @@ def glimpse_ligate_chunks(chrom, outdir, threads, min_info):
 
 def main():
     args = parse_arguments()
-    make_outdir(outdir=args.outdir, chrom=args.chrom)
+    make_outdir(outdir=args.outdir, chrom=args.chrom) # makes separate output directories for each chromosome 
     chunks_df = read_chunks(chunks=args.chunks)
 
     # # get the chunk indices to paralellize across 
