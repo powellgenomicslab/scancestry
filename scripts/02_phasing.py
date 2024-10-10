@@ -14,9 +14,8 @@ from utility_functions import validate_file, validate_directory, make_outdir, ru
 #  [] check for valid inputs
 #       [] --log
 #       [] --chr (maybe make a chr format checker function in utility scripts?)
-#  [x] todo: utilitiy function to handle the subprocesses and propagate the errors / stdouts, less repeated code - can be used across multiple scripts. 
-#       [x] needs to run the commands print, them to stdout, handle/propagate the errors correctly and be reusable across muliple (ideally all) cmdline tools 
-#       [] use run_subprocess function where appropriate 
+#  REFACTOR: 
+#       [] switch repeated code to the run_subprocess function where appropriate 
 # 
 # REFER TO GLMPSE 1 manual: https://odelaneau.github.io/GLIMPSE/glimpse1/ 
 
@@ -38,7 +37,7 @@ def parse_arguments():
                         help='Output directory for glimpse')
     parser.add_argument('--log', required=False,
                         help='File to save glimpse log')
-    parser.add_argument('--min-info', type=float, default=0.9,
+    parser.add_argument('--min-info', type=float, default=0.2,
                         help='Minimum threshold for GLIMPSE INFO score, which measures imputation quality')
     parser.add_argument('--threads', type=int, default=1,
                         help='Number of threads to use')
@@ -174,7 +173,7 @@ def glimpse_ligate_chunks(chrom, outdir, threads, min_info):
         print(f'❌ bcf conversion to vcf failed!')
 
     # TODO: CellSNP GLIMPSE INFO filter 
-    filter_info_cmd = f"bcftools filter -i 'INFO/INFO > {min_info}' -Oz -o {outdir}/{chrom}/cellSNP.cells.phased.fitered.info.{min_info}.vcf.gz  {outdir}/{chrom}/cellSNP.cells.phased.vcf.gz"
+    filter_info_cmd = f"bcftools filter -i 'INFO/INFO > {min_info}' -Oz -o {outdir}/{chrom}/cellSNP.cells.phased.filtered.info.vcf.gz  {outdir}/{chrom}/cellSNP.cells.phased.vcf.gz"
     print(filter_info_cmd)
     filter_info_process = subprocess.run(filter_info_cmd, shell=True, capture_output=True, text=True)
     print(filter_info_process.stdout)
@@ -185,7 +184,7 @@ def glimpse_ligate_chunks(chrom, outdir, threads, min_info):
         print(f'❌ GLIMPSE INFO filter indexation failed!')
 
     # index vcf 
-    tabix_index_cmd = f'tabix -p vcf {outdir}/{chrom}/cellSNP.cells.phased.fitered.info.{min_info}.vcf.gz'
+    tabix_index_cmd = f'tabix -p vcf {outdir}/{chrom}/cellSNP.cells.phased.filtered.info.vcf.gz'
     print(tabix_index_cmd)
     tabix_index_process = subprocess.run(tabix_index_cmd, shell=True, capture_output=True, text=True)
     print(tabix_index_process.stdout)
