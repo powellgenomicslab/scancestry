@@ -5,7 +5,7 @@ import sys
 
 
 
-# Argument validations ----
+# Argument validation ----
 
 def validate_file(file_path, arg_name):
     """Check if the provided file path exists."""
@@ -31,7 +31,6 @@ def validate_chr(chr, arg_name):
     # TODO: implement this function 
 
 
-
 # basic utility functions used repeatedly throughout the pipeline 
 
 def make_outdir(outdir, chrom):
@@ -53,6 +52,10 @@ def run_subprocess (cmd, step_name):
         print(f'✅  {step_name} complete!')
     else:
         print(f'❌ {step_name} failed!')
-        print(f'Return code: {process_out.returncode}')
-        print(f'Error output: {process_out.stderr}')
+        error_message = (
+            f'❌ {step_name} failed!\n'
+            f'Return code: {process_out.returncode}\n'
+            f'Error output: {process_out.stderr}'
+        )
+        print(error_message, file=sys.stderr)
         sys.exit()

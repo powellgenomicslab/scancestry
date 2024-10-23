@@ -225,34 +225,7 @@ def filter_umi(phased_vcf, outdir, chrom, threads):
     
     run_subprocess(cmd=apply_pruning_filter_vcf_cmd, step_name="Removing pruned SNPs from the cellSNP VCF")
 
-
-######################### complete and test this #########################
-#NOTE: RUN phasing + pruning for all chromosomes otherwise this step won't work. 
-#NOTE probably need to move this to the genoPCA script as it will expect data for all chromosomes, also only needs to be run once, whereas all the stuff above needs to be run for each chromosome 
-
-def combine_chromosomes(outdir, threads):
-    """ combine the pruned individual chromosome vcfs into a single vcf including all chromosomes 
-
-    Args:
-        phased_vcf (_type_): _description_
-        outdir (_type_): _description_
-        threads (_type_): _description_
-    """
-
-    # make directory for merged output
-    merged_vcf_dir = f"{outdir}/merged"
-    os.makedirs(merged_vcf_dir, exist_ok=True)
-
-    # generate list of input file paths 
-    chromlist = ["chr" + str(i) for i in range(1,23)]
-    vcf_list = [f"{outdir}/{chrom}/cellSNP.cells.phased.filtered.info.pruned.vcf.gz" for chrom in chromlist]
-    
-    # combine the chromosome vcfs into 1 file 
-    concat_cmd = f"bcftools concat {' '.join(vcf_list)} -Oz -o {merged_vcf_dir}/cellSNP.cells.phased.filtered.info.pruned.vcf.gz"
-    run_subprocess(concat_cmd, step_name = "Concatenating individual chromosome vcfs")
-
-
-# TODO make function to cleanup the old files ???
+# TODO make function to cleanup the old files ??? maybe put in the next script 
 
 def main():
     args = parse_arguments()

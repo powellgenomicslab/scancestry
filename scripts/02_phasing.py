@@ -51,7 +51,7 @@ def parse_arguments():
 
     return args
 
-
+# TODO: validate chromosome(S) is actually present in --vcf: make sure
 
 
 def read_chunks(chunks):

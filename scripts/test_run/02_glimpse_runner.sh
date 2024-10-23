@@ -3,7 +3,7 @@
 #$ -V
 #$ -r yes
 #$ -l mem_requested=8G
-#$ -pe smp 4
+#$ -pe smp 16
 #$ -N glimpse
 #$ -q short.q
 #$ -e /directflow/SCCGGroupShare/projects/blabow/scancestry/test_outdir/logs/glimpse.stderr
@@ -17,16 +17,15 @@ micromamba activate scancestry-env
 # TEST OUT WITH CHR10
 
 # cellsnp-lite inputs: (also used by glimpse)
-VCF=/directflow/SCCGGroupShare/projects/data/reference_data/HGDP_1000G/gnomad_prepared/filtered/phased/non_duplicated/gnomad.genomes.v3.1.2.hgdp_tgp.phased_rare_snps.chr10.non_duplicated.vcf.gz
+# VCF=/directflow/SCCGGroupShare/projects/data/reference_data/HGDP_1000G/gnomad_prepared/filtered/phased/non_duplicated/gnomad.genomes.v3.1.2.hgdp_tgp.phased_rare_snps.chr10.non_duplicated.vcf.gz
 CELLSNP_OUTDIR=/directflow/SCCGGroupShare/projects/blabow/scancestry/test_outdir/cellsnp-lite
-CHROM="chr10"
+# CHROM="chr10"
 
 # Glimpse inputs
-GLIMPSE_CHUNKS=/directflow/SCCGGroupShare/projects/data/reference_data/HGDP_1000G/gnomad_prepared/filtered/phased/chunks/chunks.chr10.txt
-GLIMPSE_MAP=/directflow/SCCGGroupShare/projects/DrewNeavin/software/glimpse/map_w_chr/chr10.b38.gmap.gz
+
 GLIMPSE_OUTDIR=/directflow/SCCGGroupShare/projects/blabow/scancestry/test_outdir/glimpse
 GLIMPSE_LOG=/directflow/SCCGGroupShare/projects/blabow/scancestry/test_outdir/logs/glimpse.log
-THREADS=4 # use same nthreads as nprocessors requested (-pe flag)
+THREADS=16 # use same nthreads as nprocessors requested (-pe flag)
 
 mkdir -p ${GLIMPSE_OUTDIR}
 
@@ -34,5 +33,15 @@ PYTHON=/directflow/SCCGGroupShare/projects/blabow/.conda/envs/scancestry-env/bin
 PYSCRIPT=/directflow/SCCGGroupShare/projects/blabow/scancestry/scripts/02_phasing.py
 
 # 2. Run GLIMPSE phasing
-echo "${PYTHON} ${PYSCRIPT} --vcf=${VCF} --chrom=${CHROM} --input-snps=${CELLSNP_OUTDIR} --outdir=${GLIMPSE_OUTDIR} --chunks=${GLIMPSE_CHUNKS} --map=${GLIMPSE_MAP} --log=${GLIMPSE_LOG} --threads=${THREADS}"
-${PYTHON} ${PYSCRIPT} --vcf=${VCF} --chrom=${CHROM} --input-snps=${CELLSNP_OUTDIR} --outdir=${GLIMPSE_OUTDIR} --chunks=${GLIMPSE_CHUNKS} --genome-map=${GLIMPSE_MAP} --log=${GLIMPSE_LOG} --threads=${THREADS}
+# echo "${PYTHON} ${PYSCRIPT} --vcf=${VCF} --chrom=${CHROM} --input-snps=${CELLSNP_OUTDIR} --outdir=${GLIMPSE_OUTDIR} --chunks=${GLIMPSE_CHUNKS} --map=${GLIMPSE_MAP} --log=${GLIMPSE_LOG} --threads=${THREADS}"
+
+# NOTE: still need to modify this so that we can parallelize across all chromosomes 
+
+for i in {1..22}; do 
+    CHROM="chr${i}"
+    VCF=/directflow/SCCGGroupShare/projects/data/reference_data/HGDP_1000G/gnomad_prepared/filtered/phased/non_duplicated/gnomad.genomes.v3.1.2.hgdp_tgp.phased_rare_snps.${CHROM}.non_duplicated.vcf.gz
+    GLIMPSE_CHUNKS=/directflow/SCCGGroupShare/projects/data/reference_data/HGDP_1000G/gnomad_prepared/filtered/phased/chunks/chunks.${CHROM}.txt
+    GLIMPSE_MAP=/directflow/SCCGGroupShare/projects/DrewNeavin/software/glimpse/map_w_chr/${CHROM}.b38.gmap.gz
+
+    ${PYTHON} ${PYSCRIPT} --vcf=${VCF} --chrom=${CHROM} --input-snps=${CELLSNP_OUTDIR} --outdir=${GLIMPSE_OUTDIR} --chunks=${GLIMPSE_CHUNKS} --genome-map=${GLIMPSE_MAP} --log=${GLIMPSE_LOG} --threads=${THREADS}
+done 
