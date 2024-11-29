@@ -10,6 +10,7 @@ def parse_arguments():
 
     parser = argparse.ArgumentParser(
         description='Wrapper for execution of LD-pruning: performs LD-based purning for the GLIMPSE phased + imputed SNP files.')
+    # TODO: description =
     parser.add_argument('--vcf', required=True, type=lambda x: validate_file(x, '--vcf'),
         help='Path to input reference VCF file containing candidate SNPs: currently only works with VCF for a single chromosome, must be indexed')
     parser.add_argument('--phased-vcf', required=True,
@@ -198,7 +199,7 @@ def prune(vcf, outdir, chrom, threads):
 
     run_subprocess(cmd=apply_pruning_filter_cmd, step_name="Filtering pruned SNPS for query data")
 
-    # NOTE: skipping some steps from drews pipeline but I think they are unnecessary 
+    # NOTE: skipping some steps from drews pipeline but I think they are unnecessary double check with her abt this
 
 
 def filter_umi(phased_vcf, outdir, chrom, threads):
@@ -225,11 +226,19 @@ def filter_umi(phased_vcf, outdir, chrom, threads):
     
     run_subprocess(cmd=apply_pruning_filter_vcf_cmd, step_name="Removing pruned SNPs from the cellSNP VCF")
 
-# TODO make function to cleanup the old files ??? maybe put in the next script 
+    # NOTE: I added the indexing step to fix error in concatenation step, not in dre'ws original pipeline 
+    bcftools_index_cmd = f'bcftools index -f {outdir}/{chrom}/cellSNP.cells.phased.filtered.info.pruned.vcf.gz'
+
+    run_subprocess(bcftools_index_cmd, step_name="Indexing output vcf files")
+
+
+# TODO make function to cleanup the old files that aren't required any more. 
+
+
 
 def main():
+    # TODO: paralellize across the chromosomes 
     args = parse_arguments()
-    print(args)
     make_outdir(outdir=args.outdir, chrom=args.chrom)
     vcf_to_plink_drews(phased_vcf=args.phased_vcf, outdir=args.outdir, chrom=args.chrom, threads=args.threads)
     vcf_to_plink_ref(vcf=args.vcf, outdir=args.outdir, chrom=args.chrom, threads=args.threads)

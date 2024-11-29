@@ -57,5 +57,5 @@ def run_subprocess (cmd, step_name):
             f'Return code: {process_out.returncode}\n'
             f'Error output: {process_out.stderr}'
         )
-        print(error_message, file=sys.stderr)
-        sys.exit()
+        # print(error_message, file=sys.stderr)
+        sys.exit(error_message)

@@ -22,6 +22,7 @@ from utility_functions import validate_file, validate_directory, make_outdir, ru
 def parse_arguments():
     parser = argparse.ArgumentParser(
         description='Wrapper for execution of GLIMPSE: performs phasing for the cellsnp-lite SNP calls VCF.')
+    # TODO: description = add reference
 
     parser.add_argument('--vcf', required=True, type=lambda x: validate_file(x, '--vcf'),
                         help='Path to input reference VCF file containing candidate SNPs: currently only works with VCF for a single chromosome, must be indexed')

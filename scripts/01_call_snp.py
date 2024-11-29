@@ -10,6 +10,7 @@ import sys
 
 # TODO:
 # [] functionalise the program for consistency with other scripts
+# [] paralellise across chromosomes 
 # [] improve error handling
 # [] validate arguments before running
 
@@ -18,6 +19,9 @@ __location__ = os.path.realpath(
 
 parser = argparse.ArgumentParser(
     description='Wrapper for execution of cellsnp-lite: calls SNPs from a 10x BAM')
+ # TODO: description = add reference
+
+  
 
 parser.add_argument('--bam', required=True, help='Input cellranger bam')
 parser.add_argument('--outdir', required=True, help='Output directory')
