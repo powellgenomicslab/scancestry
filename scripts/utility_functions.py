@@ -2,8 +2,7 @@ import os
 import argparse
 import subprocess
 import sys
-
-
+from functools import wraps
 
 # Argument validation ----
 
@@ -19,20 +18,22 @@ def validate_directory(directory_path, arg_name):
         raise argparse.ArgumentTypeError(f"Directory {arg_name} does not exist: {directory_path}")
     return directory_path
 
-
-def validate_chr(chr, arg_name):
+def validate_chr(chr_name):
     """check for valid chromosome name 
 
     Args:
-        chr (_type_): _description_
-        arg_name (_type_): _description_
+        chr (str): chromosome name to check validity
     """
 
-    # TODO: implement this function 
-
+    valid_chr_list = [f'chr{i}' for i in range(1, 23)] 
+    
+    if chr_name not in valid_chr_list:
+        sys.exit(f"Chromosome name '{chr_name}' not valid; use correct format eg. 'chr1'")
+    else:
+        return chr_name
 
 # basic utility functions used repeatedly throughout the pipeline 
-
+# TODO: maybe just remove this function as its just a one-liner....
 def make_outdir(outdir, chrom):
     # make the output directory if they don't already exist 
     os.makedirs(f'{outdir}/{chrom}', exist_ok=True)

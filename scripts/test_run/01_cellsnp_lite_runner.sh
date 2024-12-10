@@ -3,6 +3,7 @@
 #$ -V
 #$ -r yes
 #$ -l mem_requested=16G
+#$ -pe smp 22
 #$ -N cellsnplite
 #$ -q short.q
 #$ -e /directflow/SCCGGroupShare/projects/blabow/scancestry/test_outdir/logs/cellsnp_lite.stderr
@@ -25,8 +26,12 @@ CELLSNP_OUTDIR=/directflow/SCCGGroupShare/projects/blabow/scancestry/test_outdir
 # echo "/directflow/SCCGGroupShare/projects/blabow/.conda/envs/scancestry-env/bin/python /directflow/SCCGGroupShare/projects/blabow/scancestry/scripts/01_call_snp.py --bam=${BAM} --vcf=${VCF} --outdir=${CELLSNP_OUTDIR} --chrom=${CHROM}"
 # /directflow/SCCGGroupShare/projects/blabow/.conda/envs/scancestry-env/bin/python /directflow/SCCGGroupShare/projects/blabow/scancestry/scripts/01_call_snp.py --bam=${BAM} --vcf=${VCF} --outdir=${CELLSNP_OUTDIR} --chrom=${CHROM}
 
-for i in {1..22}; do 
-    CHROM="chr${i}"
-    VCF=/directflow/SCCGGroupShare/projects/data/reference_data/HGDP_1000G/gnomad_prepared/filtered/phased/non_duplicated/gnomad.genomes.v3.1.2.hgdp_tgp.phased_rare_snps.${CHROM}.non_duplicated.vcf.gz
-    /directflow/SCCGGroupShare/projects/blabow/.conda/envs/scancestry-env/bin/python /directflow/SCCGGroupShare/projects/blabow/scancestry/scripts/01_call_snp.py --bam=${BAM} --vcf=${VCF} --outdir=${CELLSNP_OUTDIR} --chrom=${CHROM}
-done 
+# for i in {1..22}; do 
+#     CHROM="chr${i}"
+#     VCF=/directflow/SCCGGroupShare/projects/data/reference_data/HGDP_1000G/gnomad_prepared/filtered/phased/non_duplicated/gnomad.genomes.v3.1.2.hgdp_tgp.phased_rare_snps.${CHROM}.non_duplicated.vcf.gz
+#     /directflow/SCCGGroupShare/projects/blabow/.conda/envs/scancestry-env/bin/python /directflow/SCCGGroupShare/projects/blabow/scancestry/scripts/01_call_snp.py --bam=${BAM} --vcf=${VCF} --outdir=${CELLSNP_OUTDIR} --chrom=${CHROM}
+# done 
+
+VCF_CSV=/directflow/SCCGGroupShare/projects/blabow/scancestry/test_data/ref_data/chr_vcf_locations.csv
+
+/directflow/SCCGGroupShare/projects/blabow/.conda/envs/scancestry-env/bin/python /directflow/SCCGGroupShare/projects/blabow/scancestry/scripts/01_call_snp.py --bam=${BAM} --vcf-csv=${VCF_CSV} --outdir=${CELLSNP_OUTDIR} --threads 22

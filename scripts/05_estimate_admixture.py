@@ -5,6 +5,9 @@ import sys
 from utility_functions import validate_file, validate_directory, make_outdir, run_subprocess
 from concurrent.futures import ProcessPoolExecutor
 from itertools import repeat
+from timeit import default_timer as timer
+import datetime
+
 
 def parse_arguments():
     parser = argparse.ArgumentParser(
@@ -92,36 +95,42 @@ def estimate_admixture(outdir, ref_freq, n_ind):
 
 
 def main():
+    start = timer()
+
     args = parse_arguments()
     chrom_list = [f'chr{i}' for i in range(1, 23)]
 
-    # # execute in parallel across chromosomes 
-    # with ProcessPoolExecutor(max_workers = args.threads) as executor:
-    #     executor.map(
-    #         make_outdir,
-    #         repeat(args.outdir),
-    #         chrom_list
-    #     )
+    # execute in parallel across chromosomes 
+    with ProcessPoolExecutor(max_workers = args.threads) as executor:
+        executor.map(
+            make_outdir,
+            repeat(args.outdir),
+            chrom_list
+        )
 
-    #     # print("🏷️ Converting VCF tags...")
-    #     executor.map(
-    #         gp_to_gl,
-    #         repeat(args.pruned_vcf),
-    #         repeat(args.outdir),
-    #         chrom_list
-    #     )
+        # print("🏷️ Converting VCF tags...")
+        executor.map(
+            gp_to_gl,
+            repeat(args.pruned_vcf),
+            repeat(args.outdir),
+            chrom_list
+        )
 
-    #     # print("🐶 Converting VCF to Beagle...")
-    #     executor.map(
-    #         vcf_to_beagle,
-    #         repeat(args.outdir),
-    #         chrom_list
-    #     )
+        # print("🐶 Converting VCF to Beagle...")
+        executor.map(
+            vcf_to_beagle,
+            repeat(args.outdir),
+            chrom_list
+        )
     
-    # merge_beagle(outdir=args.outdir)
-
+    merge_beagle(outdir=args.outdir)
 
     estimate_admixture(outdir=args.outdir, ref_freq=args.ref_freq, n_ind=args.n_ind)
+
+    end = timer()
+    elapsed = str(datetime.timedelta(seconds=(end - start))).split('.')[0] # get runtime in hh::mm:ss
+    print(f'⏰ Phasing finished in {elapsed}')
+
 
 
 

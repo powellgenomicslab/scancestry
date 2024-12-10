@@ -8,6 +8,8 @@ import pandas as pd
 from concurrent.futures import ProcessPoolExecutor
 from itertools import repeat
 from utility_functions import validate_file, validate_directory, make_outdir, run_subprocess
+from timeit import default_timer as timer
+import datetime
 
 # TODO:
 #  [] Improve error handling: cancel all glimpse phase processes if there is an error in one
@@ -198,6 +200,8 @@ def glimpse_ligate_chunks(chrom, outdir, threads, min_info):
     # TODO: cleanup the bcf if this is no longer used downstream?
 
 def main():
+    start = timer()
+
     args = parse_arguments()
     make_outdir(outdir=args.outdir, chrom=args.chrom) # makes separate output directories for each chromosome 
     chunks_df = read_chunks(chunks=args.chunks)
@@ -221,6 +225,10 @@ def main():
 
     # ligate the chunks together into phased chromosome, convert to vcf and index 
     glimpse_ligate_chunks(chrom=args.chrom, outdir=args.outdir, threads=args.threads, min_info=args.min_info)
+
+    end = timer()
+    elapsed = str(datetime.timedelta(seconds=(end - start))).split('.')[0] # get runtime in hh::mm:ss
+    print(f'⏰ Phasing finished in {elapsed}')
 
 if __name__ == "__main__":
     main()

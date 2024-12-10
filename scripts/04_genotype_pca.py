@@ -3,6 +3,9 @@ import subprocess
 import os
 import sys
 from utility_functions import validate_file, validate_directory, make_outdir, run_subprocess
+from timeit import default_timer as timer
+import datetime
+
 
 
 def parse_arguments():
@@ -106,12 +109,19 @@ def trace(ref_geno, ref_coord, outdir):
 
 
 def main():
+    start = timer()
+
     args = parse_arguments()
     os.makedirs(args.outdir, exist_ok=True)
     combine_chromosomes(pruned_vcf=args.pruned_vcf, outdir=args.outdir, threads=args.threads)
     filter_raf(min_raf=args.min_raf, outdir=args.outdir, threads=args.threads) 
     vcf_to_geno(outdir=args.outdir)
     trace(ref_geno=args.ref_geno, ref_coord=args.ref_coord, outdir=args.outdir)
+
+    end = timer()
+    elapsed = str(datetime.timedelta(seconds=(end - start))).split('.')[0] # get runtime in hh::mm:ss
+    print(f'⏰ Phasing finished in {elapsed}')
+
 
 if __name__ == "__main__":
     main()

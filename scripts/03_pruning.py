@@ -2,6 +2,8 @@ import argparse
 import subprocess
 import os
 import sys
+from timeit import default_timer as timer
+import datetime
 
 from utility_functions import validate_file, validate_directory, make_outdir, run_subprocess
 
@@ -238,6 +240,8 @@ def filter_umi(phased_vcf, outdir, chrom, threads):
 
 def main():
     # TODO: paralellize across the chromosomes 
+    start = timer()
+
     args = parse_arguments()
     make_outdir(outdir=args.outdir, chrom=args.chrom)
     vcf_to_plink_drews(phased_vcf=args.phased_vcf, outdir=args.outdir, chrom=args.chrom, threads=args.threads)
@@ -245,6 +249,11 @@ def main():
     extract_shared_snps(vcf=args.vcf, outdir=args.outdir, chrom=args.chrom, threads=args.threads)
     prune(vcf=args.vcf, outdir=args.outdir, chrom=args.chrom, threads=args.threads)
     filter_umi(phased_vcf=args.phased_vcf, outdir=args.outdir, chrom=args.chrom, threads=args.threads)
+
+    end = timer()
+    elapsed = str(datetime.timedelta(seconds=(end - start))).split('.')[0] # get runtime in hh::mm:ss
+    print(f'⏰ Phasing finished in {elapsed}')
+
 
 if __name__ == "__main__":
     main()
