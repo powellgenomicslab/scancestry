@@ -7,7 +7,7 @@ import re
 import pandas as pd 
 from concurrent.futures import ProcessPoolExecutor
 from itertools import repeat
-from utility_functions import validate_file, validate_directory, make_outdir, run_subprocess
+from utility_functions import validate_file, validate_directory, make_outdir, run_subprocess, get_chr_vcfs
 from timeit import default_timer as timer
 import datetime
 
@@ -206,10 +206,13 @@ def main():
     make_outdir(outdir=args.outdir, chrom=args.chrom) # makes separate output directories for each chromosome 
     chunks_df = read_chunks(chunks=args.chunks)
 
-    # # get the chunk indices to paralellize across 
+    # get the chunk indices to paralellize across 
     chunk_numbers = chunks_df['chunk_number'].tolist()
 
-    # # # run glimpse phasing in parallel across each chromosome chunk 
+    # TODO: paralellize across chromosomes: 
+    # [] make a function that gets the chunk 
+
+    # run glimpse phasing in parallel across each chromosome chunk 
     with ProcessPoolExecutor(max_workers=args.threads) as executor:
         executor.map(
             glimpse_phase_chunk,
