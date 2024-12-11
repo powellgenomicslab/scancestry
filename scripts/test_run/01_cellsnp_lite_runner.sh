@@ -3,6 +3,7 @@
 #$ -V
 #$ -r yes
 #$ -l mem_requested=16G
+#$ -pe smp 22
 #$ -N cellsnplite
 #$ -q short.q
 #$ -e /directflow/SCCGGroupShare/projects/blabow/scancestry/test_outdir/logs/cellsnp_lite.stderr
@@ -17,10 +18,21 @@ micromamba activate scancestry-env
 
 # cellsnp-lite inputs:
 BAM=/directflow/SCCGGroupShare/projects/blabow/scancestry/test_data/0_P5-RZ725_chr.bam
-VCF=/directflow/SCCGGroupShare/projects/data/reference_data/HGDP_1000G/gnomad_prepared/filtered/phased/non_duplicated/gnomad.genomes.v3.1.2.hgdp_tgp.phased_rare_snps.chr10.non_duplicated.vcf.gz
-CELLSNP_OUTDIR=/directflow/SCCGGroupShare/projects/blabow/scancestry/test_outdir/cellsnp-lite
-CHROM="chr10"
+VCF_CSV=/directflow/SCCGGroupShare/projects/blabow/scancestry/test_data/ref_data/chr_vcf_locations.csv
 
-# 1. RUN cellsnp-lite
-echo "/directflow/SCCGGroupShare/projects/blabow/.conda/envs/scancestry-env/bin/python /directflow/SCCGGroupShare/projects/blabow/scancestry/scripts/01_call_snp.py --bam=${BAM} --vcf=${VCF} --outdir=${CELLSNP_OUTDIR} --chrom=${CHROM}"
-/directflow/SCCGGroupShare/projects/blabow/.conda/envs/scancestry-env/bin/python /directflow/SCCGGroupShare/projects/blabow/scancestry/scripts/01_call_snp.py --bam=${BAM} --vcf=${VCF} --outdir=${CELLSNP_OUTDIR} --chrom=${CHROM}
+# VCF=/directflow/SCCGGroupShare/projects/data/reference_data/HGDP_1000G/gnomad_prepared/filtered/phased/non_duplicated/gnomad.genomes.v3.1.2.hgdp_tgp.phased_rare_snps.chr10.non_duplicated.vcf.gz
+CELLSNP_OUTDIR=/directflow/SCCGGroupShare/projects/blabow/scancestry/test_outdir/cellsnp-lite
+# CHROM="chr10"
+
+# 1. RUN cellsnp-lite (single chromosome)
+# echo "/directflow/SCCGGroupShare/projects/blabow/.conda/envs/scancestry-env/bin/python /directflow/SCCGGroupShare/projects/blabow/scancestry/scripts/01_call_snp.py --bam=${BAM} --vcf=${VCF} --outdir=${CELLSNP_OUTDIR} --chrom=${CHROM}"
+# /directflow/SCCGGroupShare/projects/blabow/.conda/envs/scancestry-env/bin/python /directflow/SCCGGroupShare/projects/blabow/scancestry/scripts/01_call_snp.py --bam=${BAM} --vcf=${VCF} --outdir=${CELLSNP_OUTDIR} --chrom=${CHROM}
+
+# for i in {1..22}; do 
+#     CHROM="chr${i}"
+#     VCF=/directflow/SCCGGroupShare/projects/data/reference_data/HGDP_1000G/gnomad_prepared/filtered/phased/non_duplicated/gnomad.genomes.v3.1.2.hgdp_tgp.phased_rare_snps.${CHROM}.non_duplicated.vcf.gz
+#     /directflow/SCCGGroupShare/projects/blabow/.conda/envs/scancestry-env/bin/python /directflow/SCCGGroupShare/projects/blabow/scancestry/scripts/01_call_snp.py --bam=${BAM} --vcf=${VCF} --outdir=${CELLSNP_OUTDIR} --chrom=${CHROM}
+# done 
+
+
+/directflow/SCCGGroupShare/projects/blabow/.conda/envs/scancestry-env/bin/python /directflow/SCCGGroupShare/projects/blabow/scancestry/scripts/01_call_snp.py --bam=${BAM} --vcf-csv=${VCF_CSV} --outdir=${CELLSNP_OUTDIR} --threads 22

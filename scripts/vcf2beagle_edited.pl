@@ -1,5 +1,3 @@
-#!/usr/bin/env perl
-
 #################################################################
 # vcf2beagle.pl
 # convert VCF files (with GL or PL tags) into beagle input files
