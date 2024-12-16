@@ -157,22 +157,12 @@ def glimpse_phase_chunk(
                 --output {outdir}/{chrom}/glimpse_imputed_{chunk_number}.bcf \
                 --log {log}"
 
-    print(glimpse_phase_cmd)
-    # capture the stdout at the end for cleaner logging when running in parallel
-    glimpse_phase_process = subprocess.run(
-        glimpse_phase_cmd, shell=True, capture_output=True, text=True
+    run_subprocess(
+        glimpse_phase_cmd,
+        f"Glimpse phasing for {chrom} chunk {chunk_number}"
     )
-    print(glimpse_phase_process.stdout)
 
-    if glimpse_phase_process.returncode == 0:
-        print(f"✅ GLIMPSE phasing complete for chunk {chunk_number}!")
-    else:
-        print(f"❌ GLIMPSE phasing failed for chunk {chunk_number}!")
-        print(f"Return code: {glimpse_phase_process.returncode}")
-        print(f"Error output: {glimpse_phase_process.stderr}")
-        sys.exit()
-
-
+@log_function
 def glimpse_ligate_chunks(chrom, outdir, threads, min_info):
     """merge phased chunks back together
 
@@ -199,18 +189,11 @@ def glimpse_ligate_chunks(chrom, outdir, threads, min_info):
     glimpse_ligate_cmd = f"GLIMPSE_ligate --input {outdir}/{chrom}/chunks_list.txt \
         --output {outdir}/{chrom}/cellSNP.cells.phased.bcf \
         --thread {threads}"
-    print(glimpse_ligate_cmd)
-    glimpse_ligate_process = subprocess.run(
-        glimpse_ligate_cmd, shell=True, capture_output=True, text=True
+
+    run_subprocess(
+        glimpse_ligate_cmd,
+        f"Glimpse ligation for {chrom}"
     )
-    print(glimpse_ligate_process.stdout)
-    if glimpse_ligate_process.returncode == 0:
-        print(f"✅ GLIMPSE ligation complete!")
-    else:
-        print(f"❌ GLIMPSE ligation failed!")
-        print(f"Return code: {glimpse_ligate_process.returncode}")
-        print(f"Error output: {glimpse_ligate_process.stderr}")
-        sys.exit()
 
     # cleanup chunk files
     for file in chunks_filepaths:
@@ -222,58 +205,20 @@ def glimpse_ligate_chunks(chrom, outdir, threads, min_info):
 
     # index the output bcf
     bcftools_index_cmd = f"bcftools index -f {outdir}/{chrom}/cellSNP.cells.phased.bcf"
-    print(bcftools_index_cmd)
-    bcftools_index_process = subprocess.run(
-        bcftools_index_cmd, shell=True, capture_output=True, text=True
-    )
-    print(bcftools_index_process.stdout)
-    print(bcftools_index_process.stderr)
-
-    if bcftools_index_process.returncode == 0:
-        print(f"✅ GLIMPSE output bcf indexation complete!")
-    else:
-        print(f"❌ GLIMPSE output bcf indexation failed!")
+    run_subprocess(bcftools_index_cmd, "GLIMPSE output bcf indexation")
 
     # convert bcf to vcf
     bcf_to_vcf_cmd = f"bcftools convert -Oz -o {outdir}/{chrom}/cellSNP.cells.phased.vcf.gz {outdir}/{chrom}/cellSNP.cells.phased.bcf"
-    print(bcf_to_vcf_cmd)
-    bcf_to_vcf_process = subprocess.run(
-        bcf_to_vcf_cmd, shell=True, capture_output=True, text=True
-    )
-    print(bcf_to_vcf_process.stdout)
-    print(bcf_to_vcf_process.stderr)
-    if bcf_to_vcf_process.returncode == 0:
-        print(f"✅ bcf conversion to vcf complete!")
-    else:
-        print(f"❌ bcf conversion to vcf failed!")
+    run_subprocess(bcf_to_vcf_cmd, "GLIMPSE output bcf conversion to vcf")
 
-    # TODO: CellSNP GLIMPSE INFO filter
     filter_info_cmd = f"bcftools filter -i 'INFO/INFO > {min_info}' -Oz -o {outdir}/{chrom}/cellSNP.cells.phased.filtered.info.vcf.gz  {outdir}/{chrom}/cellSNP.cells.phased.vcf.gz"
-    print(filter_info_cmd)
-    filter_info_process = subprocess.run(
-        filter_info_cmd, shell=True, capture_output=True, text=True
-    )
-    print(filter_info_process.stdout)
-    print(filter_info_process.stderr)
-    if filter_info_process.returncode == 0:
-        print(f"✅ GLIMPSE INFO filter complete!")
-    else:
-        print(f"❌ GLIMPSE INFO filter indexation failed!")
+    run_subprocess(filter_info_cmd, "GLIMPSE INFO filter")
 
     # index vcf
     tabix_index_cmd = (
         f"tabix -p vcf {outdir}/{chrom}/cellSNP.cells.phased.filtered.info.vcf.gz"
     )
-    print(tabix_index_cmd)
-    tabix_index_process = subprocess.run(
-        tabix_index_cmd, shell=True, capture_output=True, text=True
-    )
-    print(tabix_index_process.stdout)
-    print(tabix_index_process.stderr)
-    if tabix_index_process.returncode == 0:
-        print(f"✅ vcf tabix indexation complete!")
-    else:
-        print(f"❌ vcf tabix indexation failed!")
+    run_subprocess(tabix_index_cmd, "GLIMPSE vcf tabix indexation")
 
     # TODO: cleanup the bcf if this is no longer used downstream?
 

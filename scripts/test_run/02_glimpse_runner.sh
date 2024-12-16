@@ -14,7 +14,6 @@
 . /home/${USER}/micromamba/etc/profile.d/micromamba.sh
 micromamba activate scancestry-env
 
-# TEST OUT WITH CHR10
 
 # cellsnp-lite inputs: (also used by glimpse)
 # VCF=/directflow/SCCGGroupShare/projects/data/reference_data/HGDP_1000G/gnomad_prepared/filtered/phased/non_duplicated/gnomad.genomes.v3.1.2.hgdp_tgp.phased_rare_snps.chr10.non_duplicated.vcf.gz
