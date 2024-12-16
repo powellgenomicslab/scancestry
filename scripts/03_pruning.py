@@ -336,9 +336,6 @@ def prune_chromosome(phased_vcf_dir, vcf, outdir, chrom, threads=1):
     )
 
 
-# TODO: make sure that it
-
-
 def main():
     # TODO: paralellize across the chromosomes
     start = timer()
@@ -362,47 +359,6 @@ def main():
             repeat(args.outdir),
             vcf_path_dict.keys(),
         )
-
-        # executor.map(make_outdir, repeat(args.outdir), vcf_path_dict.keys())
-
-        # executor.map(
-        #     vcf_to_plink,
-        #     repeat(args.phased_vcf_dir),
-        #     repeat(args.outdir),
-        #     vcf_path_dict.keys(),
-        # )
-
-        # executor.map(
-        #     vcf_to_plink_ref,
-        #     vcf_path_dict.values(),
-        #     repeat(args.outdir),
-        #     vcf_path_dict.keys(),
-        # )
-
-        # executor.map(
-        #     extract_shared_snps,
-        #     vcf_path_dict.values(),
-        #     repeat(args.outdir),
-        #     vcf_path_dict.keys(),
-        # )
-
-        # executor.map(
-        #     prune, vcf_path_dict.values(), repeat(args.outdir), vcf_path_dict.keys()
-        # )
-
-        # executor.map(
-        #     filter_umi,
-        #     repeat(args.phased_vcf_dir),
-        #     repeat(args.outdir),
-        #     vcf_path_dict.keys(),
-        # )
-
-    # make_outdir(outdir=args.outdir, chrom=args.chrom)
-    # vcf_to_plink(phased_vcf_dir=args.phased_vcf_dir, outdir=args.outdir, chrom=args.chrom, threads=args.threads)
-    # vcf_to_plink_ref(vcf=args.vcf, outdir=args.outdir, chrom=args.chrom, threads=args.threads)
-    # extract_shared_snps(vcf=args.vcf, outdir=args.outdir, chrom=args.chrom, threads=args.threads)
-    # prune(vcf=args.vcf, outdir=args.outdir, chrom=args.chrom, threads=args.threads)
-    # filter_umi(phased_vcf_dir=args.phased_vcf_dir, outdir=args.outdir, chrom=args.chrom, threads=args.threads)
 
     end = timer()
     elapsed = str(datetime.timedelta(seconds=(end - start))).split(".")[
