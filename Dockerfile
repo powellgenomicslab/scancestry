@@ -20,7 +20,10 @@ RUN micromamba install \
     bcftools \
     plink2 \
     glimpse-bio=1 \
-    cellsnp-lite 
+    cellsnp-lite \
+    r-tidyverse \
+    r-argparse \
+    pandas
 
 RUN micromamba clean --all --yes
 
