@@ -24,7 +24,6 @@ import datetime
 # [] validate arguments before running
 
 
-@log_function
 def parse_arguments():
     parser = argparse.ArgumentParser(
         description="Wrapper for execution of cellsnp-lite: calls SNPs from a 10x BAM"
