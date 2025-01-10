@@ -1,8 +1,6 @@
 # perform phasing with GLIMPSE
 import argparse
-import subprocess
 import os
-import sys
 import re
 import pandas as pd
 from concurrent.futures import ProcessPoolExecutor
@@ -275,7 +273,7 @@ def main():
             glimpse_phase_chunk,
             glimpse_arg_df["chunk_number"].tolist(),
             glimpse_arg_df["coords_with_buffer"].tolist(),  # input region
-            glimpse_arg_df["coords_no_buffer"].tolist(),  # output regoin
+            glimpse_arg_df["coords_no_buffer"].tolist(),  # output region
             repeat(args.input_snps),
             glimpse_arg_df["chrom"].tolist(),
             repeat(vcf_path_dict),  # TODO: read in the vcf as dict;
@@ -284,14 +282,12 @@ def main():
             repeat(args.log),
         )
 
-    # use extra threads if possible. If 22 chromsomes
+    # use extra threads if possible. only used if multiples of n_chrom are used eg 22, 44
     nchrom = glimpse_arg_df["chrom"].nunique()
     threads_per_chrom = 1 if nchrom < args.threads else nchrom // args.threads
 
-    # ligate the chunks back together
     # ligate the chunks together into phased chromosome, convert to vcf and index
-
-    with ProcessPoolExecutor(max_workers=args.threads) as executor:
+    with ProcessPoolExecutor(max_workers=max(22, nchrom)) as executor:
 
         executor.map(
             glimpse_ligate_chunks,
@@ -300,36 +296,6 @@ def main():
             repeat(threads_per_chrom),
             repeat(args.min_info),
         )
-
-    # glimpse_ligate_chunks(
-    #     chrom=args.chrom,
-    #     outdir=args.outdir,
-    #     threads=threads_per_chrom,
-    #     min_info=args.min_info,
-    # )
-
-    # make_outdir(
-    #     outdir=args.outdir, chrom=args.chrom
-    # )  # makes separate output directories for each chromosome
-
-    # chunks_df = read_chunks(chunks=args.chunks)
-
-    # # get the chunk indices to paralellize across
-    # chunk_numbers = chunks_df["chunk_number"].tolist()
-
-    # # run glimpse phasing in parallel across each chromosome chunk
-    # with ProcessPoolExecutor(max_workers=args.threads) as executor:
-    #     executor.map(
-    #         glimpse_phase_chunk,
-    #         chunk_numbers,
-    #         repeat(chunks_df),
-    #         repeat(args.input_snps),
-    #         repeat(args.chrom),
-    #         repeat(args.vcf),
-    #         repeat(args.genome_map),
-    #         repeat(args.outdir),
-    #         repeat(args.log),
-    #     )
 
     end = timer()
     elapsed = str(datetime.timedelta(seconds=(end - start))).split(".")[
