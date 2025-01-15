@@ -36,7 +36,7 @@ singularity exec \
     --bind /directflow \
     ${SIF} \
     python /scancestry/scripts/02_phasing.py \
-        --vcf-csv=${VCF_CSV}\
+        --vcf-csv=${VCF_CSV} \
         --input-snps=${CELLSNP_OUTDIR} \
         --outdir=${GLIMPSE_OUTDIR} \
         --glimpse-csv=${GLIMPSE_CSV} \
