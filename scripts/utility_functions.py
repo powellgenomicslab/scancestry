@@ -94,7 +94,9 @@ def log_function(func):
             return func(*args, **kwargs)
         except Exception as e:
             print(args, kwargs, repr(e), flush=True)
-            exit(e)
+            sys.exit(e)
+
+            # TODO: for some reason errors not being handled properly. Error in the phasing child processes are not creating error in the parent process; subsequent pipeline steps are still run
 
         # except Exception as exc:
         #     print(
@@ -127,7 +129,9 @@ def run_subprocess(cmd, step_name):
             f"Return code: {process_out.returncode}\n"
             f"Error output: {process_out.stderr}"
         )
-        print(error_message, flush=True)
-
-        # print(error_message, file=sys.stderr)
-        sys.exit(error_message)
+        # print(error_message, flush=True)
+        print(
+            error_message, file=sys.stderr, flush=True
+        )  # for some reason the below sys.exit() does not always end parent process // print errors : printing to stderr until i fix
+        sys.exit(process_out.returncode)
+        # sys.exit(error_message)
