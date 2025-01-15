@@ -1,7 +1,8 @@
 # syntax=docker/dockerfile:1
 FROM rockylinux:9.2
 
-ENV MAMBA_ROOT_PREFIX=/root/micromamba
+# Environment variables 
+ENV MAMBA_ROOT_PREFIX=/opt/micromamba
 ENV PATH="$MAMBA_ROOT_PREFIX/bin:$PATH"
 
 # install linux packages with yum
