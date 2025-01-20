@@ -15,6 +15,7 @@ from utility_functions import (
 )
 
 
+# TODO: add in better file cleanup for intermediate files
 # TODO: add argument validation boilerplate...
 def parse_arguments():
 
