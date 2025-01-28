@@ -4,7 +4,7 @@ Annotates the genetic ancestry of single cell samples.
 ![screenshot](images/flowchart.png)
 
 
-# installation 
+# Installation 
 
 Install the singularity image:
 ```
