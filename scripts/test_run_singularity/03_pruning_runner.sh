@@ -17,10 +17,10 @@ SIF=/directflow/SCCGGroupShare/projects/blabow/scancestry/scancestry_0.0.sif
 VCF_CSV=/directflow/SCCGGroupShare/projects/blabow/scancestry/test_data/ref_data/chr_vcf_locations.csv
 
 # Glimpse args (same as for pruning)
-GLIMPSE_OUTDIR=/directflow/SCCGGroupShare/projects/blabow/scancestry/test_outdir/glimpse
+GLIMPSE_OUTDIR=/directflow/SCCGGroupShare/projects/blabow/scancestry/test_outdir_singularity/glimpse
 
 # pruning args 
-PRUNING_OUTDIR=/directflow/SCCGGroupShare/projects/blabow/scancestry/test_outdir/pruning
+PRUNING_OUTDIR=/directflow/SCCGGroupShare/projects/blabow/scancestry/test_outdir_singularity/pruning
 
 ${PYTHON} ${PYSCRIPT} 
 
