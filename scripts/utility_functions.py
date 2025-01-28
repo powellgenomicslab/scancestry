@@ -82,6 +82,33 @@ def get_chr_vcfs(vcf_csv):
     return vcf_path_dict
 
 
+# decorator functions
+
+
+# based on snippet from here: https://stackoverflow.com/questions/65544232/why-is-concurrent-futures-processpoolexecutor-skipping-iterations
+# need this to allow errors to be reported when running functions in parallel
+def log_function(func):
+    @wraps(func)
+    def wrapper(*args, **kwargs):
+        try:
+            return func(*args, **kwargs)
+        except Exception as e:
+            print(args, kwargs, repr(e), flush=True)
+            sys.exit(e)
+
+            # TODO: for some reason errors not being handled properly. Error in the phasing child processes are not creating error in the parent process; subsequent pipeline steps are still run
+
+        # except Exception as exc:
+        #     print(
+        #         f"Error in function {func.__name__} with args {args}, kwargs {kwargs}",
+        #         flush=True,
+        #     )
+        #     raise exc  # Re-raise the exception to propagate it
+
+    return wrapper
+
+
+@log_function
 def run_subprocess(cmd, step_name):
     """Subprocess runner with basic error handling/logging. Used to run the command-line tools in the scAncestry pipeline.
 
@@ -96,27 +123,15 @@ def run_subprocess(cmd, step_name):
     if process_out.returncode == 0:
         print(f"✅  {step_name} complete!", flush=True)
     else:
-        print(f"❌ {step_name} failed!")
+        print(f"❌ {step_name} failed!", flush=True)
         error_message = (
             f"❌ {step_name} failed!\n"
             f"Return code: {process_out.returncode}\n"
             f"Error output: {process_out.stderr}"
         )
-        # print(error_message, file=sys.stderr)
-        sys.exit(error_message)
-
-
-# decorator functions
-
-
-# from here: https://stackoverflow.com/questions/65544232/why-is-concurrent-futures-processpoolexecutor-skipping-iterations
-# need this to allow errors to be reported when running functions in parallel
-def log_function(func):
-    @wraps(func)
-    def wrapper(*args, **kwargs):
-        try:
-            return func(*args, **kwargs)
-        except Exception as exc:
-            print(args, kwargs, repr(exc), flush=True)
-
-    return wrapper
+        # print(error_message, flush=True)
+        print(
+            error_message, file=sys.stderr, flush=True
+        )  # for some reason the below sys.exit() does not always end parent process // print errors : printing to stderr until i fix
+        sys.exit(process_out.returncode)
+        # sys.exit(error_message)

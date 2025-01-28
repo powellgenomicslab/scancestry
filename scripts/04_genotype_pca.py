@@ -113,7 +113,9 @@ def trace(ref_geno, ref_coord, outdir):
 
     # TODO: check if site file is present in same directory as geno file? maybe TRACE already does this?
 
-    trace_path = "LASER-2.04/trace"  # path to the trace script - may need to update when switch to docker
+    trace_path = (
+        "/LASER-2.04/trace"  # path to the trace script in singularity/docker img
+    )
     samp_geno_file = f"{outdir}/trace/sample.geno"
 
     trace_output = f"{outdir}/trace/superpop_pc10"

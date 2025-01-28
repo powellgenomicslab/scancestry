@@ -17,13 +17,12 @@ from timeit import default_timer as timer
 import datetime
 
 # TODO:
+
+#  [] Exit script if error occurs - currently tries to keep running downstream steps even when one previous step has an error.
 #  [] Improve error handling: cancel all glimpse phase processes if there is an error in one
 #  [] check for valid inputs
-#       [] --log
-#       [] --chr (maybe make a chr format checker function in utility scripts?)
-#  REFACTOR:
-#       [] switch repeated code to the run_subprocess function where appropriate
 #
+
 # REFER TO GLMPSE 1 manual: https://odelaneau.github.io/GLIMPSE/glimpse1/
 
 
@@ -47,8 +46,7 @@ def parse_arguments():
     )
     # parser.add_argument('--chunks', required=True, type=lambda x: validate_file(x, '--chunks'),
     #                     help='Glimpse chunk coords for provided chromosome')
-    # parser.add_argument('--genome-map', required=True, type=lambda x: validate_file(x, '--genome-map'),
-    #                     help='File containing the genomic map for glimpse')
+
     parser.add_argument(
         "--glimpse-csv",
         required=True,
@@ -61,7 +59,12 @@ def parse_arguments():
         type=lambda x: validate_directory(x, "--outdir"),
         help="Output directory for glimpse",
     )
-    parser.add_argument("--log", required=False, help="File to save glimpse log")
+    # parser.add_argument(
+    #     "--log",
+    #     required=False,
+    #     type = str,
+    #     default = "glimpse.log",
+    #     help="Path to glimpse log file")
     parser.add_argument(
         "--min-info",
         type=float,
@@ -75,11 +78,11 @@ def parse_arguments():
     args = parser.parse_args()
 
     # Optional validation: Check if --log is provided and is a valid file path
-    if args.log:
-        if not os.path.isdir(os.path.dirname(args.log)):
-            raise argparse.ArgumentTypeError(
-                f"Directory for log file does not exist: {os.path.dirname(args.log)}"
-            )
+    # if args.log:
+    #     if not os.path.isdir(os.path.dirname(args.log)):
+    #         raise argparse.ArgumentTypeError(
+    #             f"Directory for log file does not exist: {os.path.dirname(args.log)}"
+    #         )
 
     return args
 
@@ -118,7 +121,7 @@ def glimpse_phase_chunk(
     vcf_path_dict,
     genome_map,
     outdir,
-    log,
+    # log,
 ):
     """Run Glimpse phasing for a single chunk of a chromosome
 
@@ -145,6 +148,7 @@ def glimpse_phase_chunk(
     print(f"👁️ Running GLIMPSE phasing for {chrom} chunk {chunk_number}...")
 
     vcf = vcf_path_dict[chrom]
+    log = f"{outdir}/{chrom}/glimpse_chunk_{chunk_number}.log"
 
     glimpse_phase_cmd = f"GLIMPSE_phase --input {input_snps}/{chrom}/cellSNP.cells.vcf.gz \
                 --reference {vcf} \
@@ -156,9 +160,9 @@ def glimpse_phase_chunk(
                 --log {log}"
 
     run_subprocess(
-        glimpse_phase_cmd,
-        f"Glimpse phasing for {chrom} chunk {chunk_number}"
+        glimpse_phase_cmd, f"Glimpse phasing for {chrom} chunk {chunk_number}"
     )
+
 
 @log_function
 def glimpse_ligate_chunks(chrom, outdir, threads, min_info):
@@ -188,10 +192,7 @@ def glimpse_ligate_chunks(chrom, outdir, threads, min_info):
         --output {outdir}/{chrom}/cellSNP.cells.phased.bcf \
         --thread {threads}"
 
-    run_subprocess(
-        glimpse_ligate_cmd,
-        f"Glimpse ligation for {chrom}"
-    )
+    run_subprocess(glimpse_ligate_cmd, f"Glimpse ligation for {chrom}")
 
     # cleanup chunk files
     for file in chunks_filepaths:
@@ -279,7 +280,7 @@ def main():
             repeat(vcf_path_dict),  # TODO: read in the vcf as dict;
             glimpse_arg_df["genome_map"].tolist(),
             repeat(args.outdir),
-            repeat(args.log),
+            # repeat(args.log),
         )
 
     # use extra threads if possible. only used if multiples of n_chrom are used eg 22, 44
