@@ -10,11 +10,20 @@
 #$ -m ae
 #$ -M b.bowen@garvan.org.au
 
-. /home/${USER}/micromamba/etc/profile.d/micromamba.sh
-micromamba activate scancestry-env
+SIF=/directflow/SCCGGroupShare/projects/blabow/scancestry/scancestry_0.0.sif
 
-SAMPLE_ADMIX_PATH="/directflow/SCCGGroupShare/projects/blabow/scancestry/test_outdir/admix/fastNGSadmix/continental_admixture_no_mideast.qopt"
+SAMPLE_ADMIX_PATH="/directflow/SCCGGroupShare/projects/blabow/scancestry/test_outdir_singularity/admix/fastNGSadmix/continental_admixture_no_mideast.qopt"
 SAMPLE_NAME="SAMPLE1"
-OUTPUT="/directflow/SCCGGroupShare/projects/blabow/scancestry/test_outdir/admix/figures/admix_plot.png"
+OUTPUT="/directflow/SCCGGroupShare/projects/blabow/scancestry/test_outdir_singularity/admix/figures/admix_plot.png"
 
-Rscript /directflow/SCCGGroupShare/projects/blabow/scancestry/scripts/07_plot_admixture.R --sample-admix-path ${SAMPLE_ADMIX_PATH} --sample-name ${SAMPLE_NAME} --output ${OUTPUT}
+# make output directory for figures 
+
+mkdir -p /directflow/SCCGGroupShare/projects/blabow/scancestry/test_outdir_singularity/admix/figures/
+
+singularity exec \
+    --bind /directflow/ \
+    ${SIF} \
+    python /scancestry/scripts/07_plot_admixture.R \
+        --sample-admix-path ${SAMPLE_ADMIX_PATH} \
+        --sample-name ${SAMPLE_NAME} \
+        --output ${OUTPUT}

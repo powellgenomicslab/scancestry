@@ -15,12 +15,12 @@
 SIF=/directflow/SCCGGroupShare/projects/blabow/scancestry/scancestry_0.0.sif
 
 # cellsnp-lite inputs: (also used by glimpse)
-CELLSNP_OUTDIR=/directflow/SCCGGroupShare/projects/blabow/scancestry/test_outdir/cellsnp-lite
+CELLSNP_OUTDIR=/directflow/SCCGGroupShare/projects/blabow/scancestry/test_outdir_singularity/cellsnp-lite
 VCF_CSV=/directflow/SCCGGroupShare/projects/blabow/scancestry/test_data/ref_data/chr_vcf_locations.csv
 
 # Glimpse inputs
 GLIMPSE_CSV=/directflow/SCCGGroupShare/projects/blabow/scancestry/test_data/ref_data/glimpse_input.csv
-GLIMPSE_OUTDIR=/directflow/SCCGGroupShare/projects/blabow/scancestry/test_outdir/glimpse
+GLIMPSE_OUTDIR=/directflow/SCCGGroupShare/projects/blabow/scancestry/test_outdir_singularity/glimpse
 THREADS=16 # use same nthreads as nprocessors requested (-pe flag)
 
 mkdir -p ${GLIMPSE_OUTDIR}
