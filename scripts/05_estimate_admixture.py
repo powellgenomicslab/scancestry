@@ -14,7 +14,7 @@ import datetime
 
 def parse_arguments():
     parser = argparse.ArgumentParser(
-        description="Wrapper for execution of beagle: estimate ancestry admixture for single cell data."
+        description="Wrapper for execution of FastNGSadmix: estimate ancestry admixture for single cell data."
     )
 
     parser.add_argument(
