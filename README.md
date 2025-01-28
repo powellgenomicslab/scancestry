@@ -16,7 +16,7 @@ singularity pull scancestry_0.0.sif --docker-login docker://blakebowen/scancestr
 
 ```
 
-# Singularity image
+# Path to Singularity image
 SIF=/path/to/scancestry_0.0.sif
 
 # Path to inputs
@@ -43,9 +43,9 @@ PCA_OUTDIR=/path/to/output/pca
 ADMIX_OUTDIR=/path/to/output/admix
 PCA_PLOT_OUTPUT=/path/to/output/figures/pca_plot.png
 ADMIX_PLOT_OUTPUT=/path/to/output/figures/admix_plot.png
-
-# 1. run CellSNPlite to call SNPs for the single-cell data 
-
+```
+1. Run CellSNPlite to call SNPs for the single-cell data.
+```
 singularity exec \
 	${SIF} \
 	python /scancestry/scripts/01_call_snp.py \
@@ -54,9 +54,9 @@ singularity exec \
 	--outdir=${CELLSNP_OUTDIR} \
 	--threads 22
 
-
-# 2. Run GLIMPSE to phase genotypes 
-
+```
+2. Run GLIMPSE to phase genotypes 
+```
 singularity exec \
 	${SIF} \
 	python /scancestry/scripts/02_phasing.py \
@@ -67,9 +67,9 @@ singularity exec \
 		--outdir=${GLIMPSE_OUTDIR} \
 		--threads 22
 
-
-# 3. Perform LD-pruning on phased genotypes with plink 
-
+```
+3. Perform LD-pruning on phased genotypes with plink 
+```
 singularity exec \
 	${SIF} \
 	python /scancestry/scripts/03_pruning.py \
@@ -78,9 +78,9 @@ singularity exec \
 		--outdir=${PRUNING_OUTDIR} \
 		--threads 22
 
-
-# 4. Run Trace to perform genotype PCA 
-
+```
+4. Run Trace to perform genotype PCA 
+```
 singularity exec \
 	${SIF} \
 		python /scancestry/scripts/04_genotype_pca.py \
@@ -89,9 +89,9 @@ singularity exec \
 		--ref-geno=${REF_GENO} \
 		--ref-coord=${REF_COORD} \
 		--threads=4
-
-# 5. Estimate ancestry admixture with FastNGSadmix
-
+```
+5. Estimate ancestry admixture with FastNGSadmix
+```
 singularity exec \
 	${SIF} \
 	python /scancestry/scripts/05_estimate_admixture.py \
@@ -100,9 +100,9 @@ singularity exec \
 	--ref-freq=${REF_FREQ} \
 	--n-ind=${N_IND} \
 	--threads 22
-
-# 6. plot PCA results
-
+```
+6. plot PCA results
+```
 singularity exec \
 	--bind /directflow/ \
 	${SIF} \
@@ -112,9 +112,9 @@ singularity exec \
 		--ref-coord ${REF_COORD} \
 		--ref-metadata-path ${REF_METADATA_PATH} \
 		--output ${PCA_PLOT_OUTPUT}
-
-# 7. Plot Admixture results
-
+```
+7. Plot Admixture results
+```
 singularity exec \
 	${SIF} \
 	python /scancestry/scripts/07_plot_admixture.R \
