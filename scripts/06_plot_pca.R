@@ -6,13 +6,13 @@ parser <- ArgumentParser(description = "Script for PCA analysis with sample and 
 
 # Add arguments
 parser$add_argument(
-    "--sample-pca-path",
+    "--sample-coord",
     type = "character",
     required = TRUE,
     help = "Path to the sample PCA coord file."
 )
 parser$add_argument(
-    "--ref-pca-path",
+    "--ref-coord",
     type = "character",
     required = TRUE,
     help = "Path to the reference PCA coord file."
@@ -60,8 +60,8 @@ args <- parser$parse_args()
 ## TODO: Remove these hardcoded paths
 
 # args <- list()
-# args$sample_pca_path <- "/directflow/SCCGGroupShare/projects/blabow/scancestry/test_outdir/pca/trace/superpop_pc10.ProPC.coord"
-# args$ref_pca_path <- "/directflow/SCCGGroupShare/projects/DrewNeavin/ancestry_prediction_from_scRNA-seq/single_cell_ancestry_annotations/data/1000G_HGDP/trace/gnomad.genomes.v3.1.2.hgdp_tgp.miss0.01.maf0.01.pruned.RefPC.coord"
+# args$sample_coord <- "/directflow/SCCGGroupShare/projects/blabow/scancestry/test_outdir/pca/trace/superpop_pc10.ProPC.coord"
+# args$ref_coord <- "/directflow/SCCGGroupShare/projects/DrewNeavin/ancestry_prediction_from_scRNA-seq/single_cell_ancestry_annotations/data/1000G_HGDP/trace/gnomad.genomes.v3.1.2.hgdp_tgp.miss0.01.maf0.01.pruned.RefPC.coord"
 # args$ref_metadata_path <- "/directflow/SCCGGroupShare/projects/DrewNeavin/ancestry_prediction_from_scRNA-seq/output/HGDP_1000G/gnomad_phasing/ref_ancestries_dt.csv"
 # args$ref_metadata_population_column <- "SuperPopID"
 # args$ref_metadata_sample_id_column <- "Sample_name"
@@ -91,10 +91,10 @@ size_pal <- setNames(ancestry_aes_mappings$sizes, ancestry_aes_mappings$ancestri
 
 ## read in the data
 
-sample_pca <- read_tsv(args$sample_pca_path) %>%
+sample_pca <- read_tsv(args$sample_coord) %>%
     mutate(dataset = "query")
 
-ref_pca <- read_tsv(args$ref_pca_path) %>%
+ref_pca <- read_tsv(args$ref_coord) %>%
     mutate(dataset = "reference") %>%
     mutate(indivID = str_remove(indivID, pattern = "^0_"))
 
