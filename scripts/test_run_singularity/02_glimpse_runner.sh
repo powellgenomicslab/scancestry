@@ -21,7 +21,6 @@ VCF_CSV=/directflow/SCCGGroupShare/projects/blabow/scancestry/test_data/ref_data
 # Glimpse inputs
 GLIMPSE_CSV=/directflow/SCCGGroupShare/projects/blabow/scancestry/test_data/ref_data/glimpse_input.csv
 GLIMPSE_OUTDIR=/directflow/SCCGGroupShare/projects/blabow/scancestry/test_outdir_singularity/glimpse
-THREADS=16 # use same nthreads as nprocessors requested (-pe flag)
 
 mkdir -p ${GLIMPSE_OUTDIR}
 
