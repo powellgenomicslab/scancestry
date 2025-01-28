@@ -95,11 +95,11 @@ singularity exec \
 singularity exec \
 	${SIF} \
 	python /scancestry/scripts/05_estimate_admixture.py \
-	--pruned-vcf=${PRUNING_OUTDIR} \
-	--outdir=${ADMIX_OUTDIR} \
-	--ref-freq=${REF_FREQ} \
-	--n-ind=${N_IND} \
-	--threads 22
+		--pruned-vcf=${PRUNING_OUTDIR} \
+		--outdir=${ADMIX_OUTDIR} \
+		--ref-freq=${REF_FREQ} \
+		--n-ind=${N_IND} \
+		--threads 22
 ```
 6. Plot PCA results.
 ```
