@@ -2,12 +2,13 @@
 FROM rockylinux:9.2
 
 # Environment variables 
-ENV MAMBA_ROOT_PREFIX=/opt/micromamba
+ENV MAMBA_ROOT_PREFIX="/opt/micromamba"
 ENV PATH="$MAMBA_ROOT_PREFIX/bin:$PATH"
+ENV LC_ALL="C"
 
 # install linux packages with yum
 RUN yum -y update
-RUN yum -y install bzip2 gcc gcc-c++ make zlib-devel git
+RUN yum -y install bzip2 gcc gcc-c++ make zlib-devel git which
 
 # install micromamba / conda packages 
 RUN curl -Ls https://micro.mamba.pm/api/micromamba/linux-64/latest | tar -xvj bin/micromamba
@@ -16,7 +17,7 @@ RUN micromamba install \
     -c conda-forge \
     -c bioconda \
     python \
-    R \
+    r-base \
     samtools \
     bcftools \
     plink2 \
