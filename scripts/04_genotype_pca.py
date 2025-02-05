@@ -12,7 +12,7 @@ import datetime
 
 def parse_arguments():
     parser = argparse.ArgumentParser(
-        description="Wrapper for execution of TRACE: performs genotype PCA to estimate ancestry, applied to single cell data."
+        description="Wrapper for execution of trace: performs genotype PCA to estimate ancestry, applied to single cell data. \nIf you use trace, please consider citing Wang et al. (https://doi.org/10.1016/j.ajhg.2015.04.018)."
     )
     # TODO: description = 'Runs PCA projection as implemented through TRACE; reference ___ et al. nat methods 2016 '
     parser.add_argument(
@@ -23,7 +23,7 @@ def parse_arguments():
         "--min-raf",
         type=float,
         default=0.001,
-        help="Minimum reference allele frequency to use for TRACE PCA projection",
+        help="Minimum reference allele frequency to use for trace PCA projection",
     )
     parser.add_argument(
         "--outdir", required=True, help="Output directory for TRACE results"
@@ -35,10 +35,10 @@ def parse_arguments():
         "--ref-geno",
         type=str,
         required=True,
-        help="Path to the TRACE reference file in .geno format, a corresponding .site file must be present in the same directory",
+        help="Path to the trace reference file in .geno format, a corresponding .site file must be present in the same directory",
     )
     parser.add_argument(
-        "--ref-coord", type=str, required=True, help="Path to the TRACE coordinate file"
+        "--ref-coord", type=str, required=True, help="Path to the trace coordinate file"
     )
 
     return parser.parse_args()
@@ -94,7 +94,7 @@ def filter_raf(min_raf, outdir, threads):
 
 
 def vcf_to_geno(outdir):
-    """convert vcf to geno format for input into TRACE, wrapper around vcf2geno script from LASER
+    """convert vcf to geno format for input into trace, wrapper around vcf2geno script from LASER
 
     Args:
         outdir (str): output directory path
@@ -106,12 +106,12 @@ def vcf_to_geno(outdir):
 
     os.makedirs(f"{outdir}/trace", exist_ok=True)  # make outdir
     vcf2geno_cmd = f"{vcf2geno_path} --inVcf {vcf_raf_filtered} --out {samp_geno}"
-    run_subprocess(vcf2geno_cmd, step_name="Converting VCF to geno format for TRACE")
+    run_subprocess(vcf2geno_cmd, step_name="Converting VCF to geno format for trace")
 
 
 def trace(ref_geno, ref_coord, outdir):
 
-    # TODO: check if site file is present in same directory as geno file? maybe TRACE already does this?
+    # TODO: check if site file is present in same directory as geno file? maybe trace already does this?
 
     trace_path = (
         "/LASER-2.04/trace"  # path to the trace script in singularity/docker img
@@ -129,7 +129,7 @@ def trace(ref_geno, ref_coord, outdir):
                         -k 10"
 
     run_subprocess(
-        trace_cmd, step_name="Running TRACE to estimate ancestry PCA coordinates"
+        trace_cmd, step_name="Running trace to estimate ancestry PCA coordinates"
     )
 
 
