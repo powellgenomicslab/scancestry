@@ -1,7 +1,7 @@
 # scancestry
 Annotates the genetic ancestry of single cell samples. 
 
-<img src="images/flowchart.png" alt="flowchart" height="500"/>
+<img src="images/flowchart.png" alt="flowchart" height="300"/>
 
 
 # Installation 
@@ -129,5 +129,13 @@ singularity exec \
 
 The tool can be used to generate principal components describing an individual's ancestral population(s), and estimate their admixture percentages. 
 
-<img src="images/pca_plot.png" alt="pca_plot" height="500"/>
-<img src="images/admix_plot.png" alt="admixture_plot" height="500"/>
+<img src="images/pca_plot.png" alt="pca_plot" height="300"/>
+<img src="images/admix_plot.png" alt="admixture_plot" height="300"/>
+
+
+
+
+
+
+
+
