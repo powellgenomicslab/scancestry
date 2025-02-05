@@ -264,8 +264,9 @@ def main():
     glimpse_arg_df = get_glimpse_arg_df(glimpse_path_df=glimpse_path_df)
     vcf_path_dict = get_chr_vcfs(args.vcf_csv)
 
+    os.makedirs(args.outdir, exist_ok=True)
     for chrom in set(glimpse_arg_df["chrom"]):
-        make_outdir(outdir=args.outdir, chrom=chrom)
+        make_outdir(outdir=args.outdir, chrom=chrom) #TODO maybe replace this function with os.makedirs
 
     # run glimpse in parallel across chromosome chunks
     with ProcessPoolExecutor(max_workers=args.threads) as executor:

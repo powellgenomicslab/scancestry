@@ -61,7 +61,7 @@ def vcf_to_beagle(outdir, chrom):
     gl_vcf = f"{outdir}/{chrom}/cellSNP.cells.phased.filtered.info.pruned.gl.vcf.gz"
     beagle = f"{outdir}/{chrom}/cellSNP.cells.phased.filtered.info.pruned.beagle.gl"
 
-    vcf2beagle_script = "scripts/vcf2beagle_edited.pl"  # May need to update when switch to docker/singularity
+    vcf2beagle_script = "/scancestry/scripts/vcf2beagle_edited.pl"
 
     vcf_to_beagle_cmd = f"perl {vcf2beagle_script} --in={gl_vcf} --out={beagle}"
     run_subprocess(
@@ -99,14 +99,14 @@ def merge_beagle(outdir):
        -e 's/:[ACTG]:[ACTG] / /g' \
        -e 's/:/_/g' \
        -e 's/ /\t/g' \
-       -e 's/^chr//g' {merged_beagle} && gzip {merged_beagle}"
+       -e 's/^chr//g' {merged_beagle} && gzip -f {merged_beagle}"
 
     run_subprocess(format_merged_beagle_cmd, "Formatting merged beagle files")
 
 
 def estimate_admixture(outdir, ref_freq, n_ind):
 
-    fastNGSadmix_path = "./fastNGSadmix/fastNGSadmix"
+    fastNGSadmix_path = "/fastNGSadmix/fastNGSadmix"
 
     # input
     merged_beagle_gz = (
