@@ -14,7 +14,7 @@ import datetime
 
 def parse_arguments():
     parser = argparse.ArgumentParser(
-        description="Wrapper for execution of FastNGSadmix: estimate ancestry admixture for single cell data."
+        description="Wrapper for execution of fastNGSadmix: estimate ancestry admixture for single cell data. If you use fastNGSadmix, please cite Jørsboe et al. (https://doi.org/10.1093/bioinformatics/btx474)."
     )
 
     parser.add_argument(
@@ -145,7 +145,7 @@ def main():
     elapsed = str(datetime.timedelta(seconds=(end - start))).split(".")[
         0
     ]  # get runtime in hh::mm:ss
-    print(f"⏰ Phasing finished in {elapsed}")
+    print(f"⏰ Admixture estimation finished in {elapsed}")
 
 
 if __name__ == "__main__":

@@ -28,7 +28,7 @@ import datetime
 
 def parse_arguments():
     parser = argparse.ArgumentParser(
-        description="Wrapper for execution of GLIMPSE: performs phasing for the cellsnp-lite SNP calls VCF."
+        description="Wrapper for execution of GLIMPSE1: performs phasing for the cellsnp-lite SNP calls VCF. \nIf you use GLIMPSE1, please cite Rubinacci et al. (https://doi.org/10.1038/s41588-020-00756-0)"
     )
     # TODO: description = add reference
 

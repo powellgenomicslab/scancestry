@@ -23,7 +23,7 @@ mkdir -p /directflow/SCCGGroupShare/projects/blabow/scancestry/test_outdir_singu
 singularity exec \
     --bind /directflow/ \
     ${SIF} \
-    python /scancestry/scripts/07_plot_admixture.R \
+    Rscript /scancestry/scripts/07_plot_admixture.R \
         --sample-admix-path ${SAMPLE_ADMIX_PATH} \
         --sample-name ${SAMPLE_NAME} \
         --output ${ADMIX_PLOT_OUTPUT}

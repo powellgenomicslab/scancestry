@@ -1,4 +1,4 @@
-# Call SNPs from BAM file using cellSNPlite
+# Call SNPs from BAM file using Cellsnplite
 import argparse
 import subprocess
 import os
@@ -26,7 +26,7 @@ import datetime
 
 def parse_arguments():
     parser = argparse.ArgumentParser(
-        description="Wrapper for execution of cellsnp-lite: calls SNPs from a 10x BAM"
+        description="Wrapper for execution of Cellsnp-lite: calls SNPs from a 10x BAM file. \nIf you use cellSNP-lite, please consider citing Huang et al. (https://doi.org/10.1093/bioinformatics/btab358)."
     )
     # TODO: description = add reference
 
