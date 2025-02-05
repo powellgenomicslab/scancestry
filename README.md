@@ -133,7 +133,10 @@ The tool can be used to generate principal components describing an individual's
 <img src="images/admix_plot.png" alt="admixture_plot" height="300"/>
 
 
-
+<p float="left">
+  <img src="images/pca_plot.png" alt="pca_plot" height="300" />
+  <img src="images/admix_plot.png" alt="admixture_plot" height="300"/>
+</p>
 
 
 
