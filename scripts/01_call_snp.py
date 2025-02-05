@@ -45,9 +45,24 @@ def parse_arguments():
     return parser.parse_args()
 
 
+def check_bam_indexed(bam):
+    """check if input .bam file is indexed
+
+    Args:
+        bam (str): path to input bam file
+    """
+    if not os.path.exists(f"{bam}.bai"):
+        raise FileNotFoundError(f"Missing index for input .bam file: {bam}")
+
+
 @log_function
 def check_chr_anno(bam, vcf):
-    # check that chr annotation matches for the input VCF and BAM
+    """check that chr annotation matches for the input VCF and BAM
+
+    Args:
+        bam (str): path to input bam file
+        vcf (str): path to input vcf file (for a single chromosome)
+    """
     print("Checking genome nomenclature for vcf and bam files.")
     compare_vcf_bam_script = os.path.join(__location__, "compare_vcf_bam_genome.sh")
     compare_cmd = f"{compare_vcf_bam_script} {bam} {vcf}"
@@ -95,6 +110,9 @@ def main():
     )
 
     args = parse_arguments()
+
+    # check that the input bam file is indexed
+    check_bam_indexed(args.bam)
 
     # chrom_list = [f'chr{i}' for i in range(1, 23)] replace this with keys in chrom dictionary
     vcf_path_dict = get_chr_vcfs(args.vcf_csv)
