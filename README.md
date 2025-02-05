@@ -30,7 +30,6 @@ N_IND=/path/to/ref_data/gnomad.genomes.v3.1.2.hgdp_tgp.phased_rare_snps.ancestry
 
 # Path to plotting inputs
 SAMPLE_COORD=/path/to/output/pca/trace/superpop_pc10.ProPC.coord
-REF_COORD=/path/to/ref_data/gnomad.genomes.v3.1.2.hgdp_tgp.miss0.01.maf0.01.pruned.RefPC.coord
 REF_METADATA_PATH=/path/to/ref_data/ref_ancestries_dt.csv
 SAMPLE_NAME=SAMPLE1
 SAMPLE_ADMIX_PATH=/path/to/output/admix/fastNGSadmix/continental_admixture_no_mideast.qopt
