@@ -6,8 +6,8 @@
 #$ -pe smp 22
 #$ -N glimpse
 #$ -q short.q
-#$ -e /directflow/SCCGGroupShare/projects/blabow/scancestry/test_outdir/logs/glimpse.stderr
-#$ -o /directflow/SCCGGroupShare/projects/blabow/scancestry/test_outdir/logs/glimpse.stdout
+#$ -e /directflow/SCCGGroupShare/projects/blabow/scancestry/test_outdir_singularity/logs/glimpse.stderr
+#$ -o /directflow/SCCGGroupShare/projects/blabow/scancestry/test_outdir_singularity/logs/glimpse.stdout
 #$ -m ae
 #$ -M b.bowen@garvan.org.au
 

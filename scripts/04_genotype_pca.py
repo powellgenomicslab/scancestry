@@ -100,7 +100,7 @@ def vcf_to_geno(outdir):
         outdir (str): output directory path
     """
 
-    vcf2geno_path = "LASER-2.04/vcf2geno/vcf2geno"  # path to the LASER script - may need to update when switch to docker
+    vcf2geno_path = "/LASER-2.04/vcf2geno/vcf2geno"  # path to the LASER script - may need to update when switch to docker
     vcf_raf_filtered = f"{outdir}/merged/cellSNP.cells.phased.filtered.info.raf.pruned.vcf.gz"  # input file
     samp_geno = f"{outdir}/trace/sample"  # output location
 

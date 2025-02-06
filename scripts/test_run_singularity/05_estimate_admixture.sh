@@ -5,8 +5,8 @@
 #$ -l mem_requested=10G
 #$ -N admix
 #$ -q short.q
-#$ -e /directflow/SCCGGroupShare/projects/blabow/scancestry/test_outdir/logs/admix.stderr
-#$ -o /directflow/SCCGGroupShare/projects/blabow/scancestry/test_outdir/logs/admix.stdout
+#$ -e /directflow/SCCGGroupShare/projects/blabow/scancestry/test_outdir_singularity/logs/admix.stderr
+#$ -o /directflow/SCCGGroupShare/projects/blabow/scancestry/test_outdir_singularity/logs/admix.stdout
 #$ -pe smp 22
 #$ -m ae
 #$ -M b.bowen@garvan.org.au
