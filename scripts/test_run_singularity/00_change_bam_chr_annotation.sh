@@ -5,8 +5,8 @@
 #$ -l mem_requested=16G
 #$ -N samtools
 #$ -q short.q
-#$ -e /directflow/SCCGGroupShare/projects/blabow/scancestry/test_outdir/logs/samtools.stderr
-#$ -o /directflow/SCCGGroupShare/projects/blabow/scancestry/test_outdir/logs/samtools.stdout
+#$ -e /directflow/SCCGGroupShare/projects/blabow/scancestry/test_outdir_singularity/logs/samtools.stderr
+#$ -o /directflow/SCCGGroupShare/projects/blabow/scancestry/test_outdir_singularity/logs/samtools.stdout
 #$ -m ae
 #$ -M b.bowen@garvan.org.au
 

@@ -5,8 +5,8 @@
 #$ -l mem_requested=20G
 #$ -N trace
 #$ -q short.q
-#$ -e /directflow/SCCGGroupShare/projects/blabow/scancestry/test_outdir/logs/trace.stderr
-#$ -o /directflow/SCCGGroupShare/projects/blabow/scancestry/test_outdir/logs/trace.stdout
+#$ -e /directflow/SCCGGroupShare/projects/blabow/scancestry/test_outdir_singularity/logs/trace.stderr
+#$ -o /directflow/SCCGGroupShare/projects/blabow/scancestry/test_outdir_singularity/logs/trace.stdout
 #$ -pe smp 4
 #$ -m ae
 #$ -M b.bowen@garvan.org.au

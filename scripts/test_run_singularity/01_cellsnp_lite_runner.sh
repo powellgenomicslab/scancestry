@@ -6,8 +6,8 @@
 #$ -pe smp 22
 #$ -N cellsnplite
 #$ -q short.q
-#$ -e /directflow/SCCGGroupShare/projects/blabow/scancestry/test_outdir/logs/cellsnp_lite.stderr
-#$ -o /directflow/SCCGGroupShare/projects/blabow/scancestry/test_outdir/logs/cellsnp_lite.stdout
+#$ -e /directflow/SCCGGroupShare/projects/blabow/scancestry/test_outdir_singularity/logs/cellsnp_lite.stderr
+#$ -o /directflow/SCCGGroupShare/projects/blabow/scancestry/test_outdir_singularity/logs/cellsnp_lite.stdout
 #$ -m ae
 #$ -M b.bowen@garvan.org.au
 
