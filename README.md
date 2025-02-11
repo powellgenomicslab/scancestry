@@ -20,7 +20,9 @@ singularity pull scancestry_0.0.sif docker://blakebowen/scancestry:0.0
 SIF=/path/to/scancestry_0.0.sif
 
 # Path to inputs
+FASTA=/path/to/ref_data/ref.fasta
 BAM=/path/to/data/SAMPLE1_chr.bam
+BAM_FILTERED=/path/to/data/SAMPLE1_chr_filtered.bam
 VCF_CSV=/path/to/ref_data/chr_vcf_locations.csv
 GLIMPSE_CSV=/path/to/ref_data/glimpse_input.csv
 REF_COORD=/path/to/ref_data/gnomad.genomes.v3.1.2.hgdp_tgp.miss0.01.maf0.01.pruned.RefPC.coord
@@ -43,12 +45,18 @@ ADMIX_OUTDIR=/path/to/output/admix
 PCA_PLOT_OUTPUT=/path/to/output/figures/pca_plot.png
 ADMIX_PLOT_OUTPUT=/path/to/output/figures/admix_plot.png
 ```
+0. Preprocess BAM by filtering on NM<3 
+```
+singularity exec ${SIF} samtools view -T ${FASTA} -e "[NM]<3" -C -o ${BAM_FILTERED} ${BAM}
+singularity exec ${SIF} samtools index ${BAM}
+```
+
 1. Run CellSNPlite to call SNPs for the single-cell data.
 ```
 singularity exec \
 	${SIF} \
 	python /scancestry/scripts/01_call_snp.py \
-	--bam=${BAM} \
+	--bam=${BAM_FILTERED} \
 	--vcf-csv=${VCF_CSV} \
 	--outdir=${CELLSNP_OUTDIR} \
 	--threads 22
