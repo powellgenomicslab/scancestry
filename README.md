@@ -45,7 +45,7 @@ ADMIX_OUTDIR=/path/to/output/admix
 PCA_PLOT_OUTPUT=/path/to/output/figures/pca_plot.png
 ADMIX_PLOT_OUTPUT=/path/to/output/figures/admix_plot.png
 ```
-0. Preprocess BAM by filtering on NM<3 
+0. Preprocess BAM by filtering on edit distance between read and reference (NM<3)
 ```
 singularity exec ${SIF} samtools view -T ${FASTA} -e "[NM]<3" -C -o ${BAM_FILTERED} ${BAM}
 singularity exec ${SIF} samtools index ${BAM}
