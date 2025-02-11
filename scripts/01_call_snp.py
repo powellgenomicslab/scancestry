@@ -46,13 +46,23 @@ def parse_arguments():
 
 
 def check_bam_indexed(bam):
-    """check if input .bam file is indexed
+    """Check if the input .bam or .cram file is indexed.
 
     Args:
-        bam (str): path to input bam file
+        bam (str): Path to input BAM or CRAM file.
+
+    Raises:
+        FileNotFoundError: If the corresponding index file is missing.
     """
-    if not os.path.exists(f"{bam}.bai"):
-        raise FileNotFoundError(f"Missing index for input .bam file: {bam}")
+    if bam.endswith(".bam"):
+        index_exists = os.path.exists(f"{bam}.bai")
+    elif bam.endswith(".cram"):
+        index_exists = os.path.exists(f"{bam}.crai")
+    else:
+        raise ValueError(f"Unsupported file format: {bam}")
+
+    if not index_exists:
+        raise FileNotFoundError(f"Missing index for input file: {bam}")
 
 
 @log_function
