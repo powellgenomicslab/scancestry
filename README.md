@@ -45,12 +45,20 @@ ADMIX_OUTDIR=/path/to/output/admix
 PCA_PLOT_OUTPUT=/path/to/output/figures/pca_plot.png
 ADMIX_PLOT_OUTPUT=/path/to/output/figures/admix_plot.png
 ```
-0. Preprocess BAM by filtering on edit distance between read and reference (NM<3)
+0. Preprocess input data
+
+Filter BAM on edit distance between read and reference (NM<3)
+
 ```
 singularity exec ${SIF} samtools view -T ${FASTA} -e "[NM]<3" -C -o ${BAM_FILTERED} ${BAM}
 singularity exec ${SIF} samtools index ${BAM}
 ```
 
+Create glimpse chunk and gmap files 
+https://odelaneau.github.io/GLIMPSE/glimpse1/commands.html#chunk
+```
+# add code to chunk each vcf in vcf csv 
+```
 1. Run CellSNPlite to call SNPs for the single-cell data.
 ```
 singularity exec \
@@ -62,7 +70,7 @@ singularity exec \
 	--threads 22
 
 ```
-2. Run GLIMPSE to phase genotypes.
+2. Run GLIMPSE to phase genotypes. 
 ```
 singularity exec \
 	${SIF} \
