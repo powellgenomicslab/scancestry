@@ -74,7 +74,7 @@ def check_chr_anno(bam, vcf):
         vcf (str): path to input vcf file (for a single chromosome)
     """
     print("Checking genome nomenclature for vcf and bam files.")
-    compare_vcf_bam_script = os.path.join(__location__, "compare_vcf_bam_genome.sh")
+    compare_vcf_bam_script = "/scancestry/scripts/compare_vcf_bam_genome.sh"
     compare_cmd = f"{compare_vcf_bam_script} {bam} {vcf}"
     return_code = subprocess.run(compare_cmd, shell=True).returncode
 
@@ -114,10 +114,6 @@ def call_snps(bam, vcf, outdir, chrom):
 
 def main():
     start = timer()
-
-    __location__ = os.path.realpath(
-        os.path.join(os.getcwd(), os.path.dirname(__file__))
-    )
 
     args = parse_arguments()
 

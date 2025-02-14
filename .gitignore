@@ -3,5 +3,5 @@ test_outdir/*
 LASER-2.04/*
 fastNGSadmix/*
 trace.conf
-test_outdir_singularity/*
+test_outdir_singularity*
 scancestry_0.0.sif
