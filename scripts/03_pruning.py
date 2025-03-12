@@ -162,7 +162,7 @@ def vcf_to_plink_blakes(vcf, outdir, chrom, threads=1):
 
     # TODO: implement my method and compare the differences?
 
-    print(f"Converting vcf: {phased_vcf_dir} to plink at output directory: {outdir}")
+    # print(f"Converting vcf: {phased_vcf_dir} to plink at output directory: {outdir}")
 
 
 @log_function

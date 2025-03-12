@@ -14,7 +14,7 @@
 SIF=/directflow/SCCGGroupShare/projects/blabow/scancestry/scancestry_0.0.sif
 
 # pruning args 
-PRUNING_OUTDIR=/directflow/SCCGGroupShare/projects/blabow/scancestry/test_outdir/pruning
+PRUNING_OUTDIR=/directflow/SCCGGroupShare/projects/blabow/scancestry/test_outdir_singularity/pruning
 
 # PCA args
 PCA_OUTDIR=/directflow/SCCGGroupShare/projects/blabow/scancestry/test_outdir_singularity/pca

@@ -2,7 +2,8 @@
 #$ -cwd
 #$ -V
 #$ -r yes
-#$ -l mem_requested=16G
+#$ -l mem_requested=4G
+#$ -pe smp 22
 #$ -N scancestry
 #$ -q short.q
 #$ -e /directflow/SCCGGroupShare/projects/blabow/scancestry/test_outdir_singularity/logs/scancestry.stderr
@@ -42,14 +43,14 @@ GLIMPSE_OUTDIR=/directflow/SCCGGroupShare/projects/blabow/scancestry/test_outdir
 
 # 1. Call SNPs
 
-singularity exec \
-    --bind /directflow \
-    ${SIF} \
-    python /scancestry/scripts/01_call_snp.py \
-        --bam=${BAM} \
-        --vcf-csv=${VCF_CSV} \
-        --outdir=${CELLSNP_OUTDIR} \
-        --threads 22
+# singularity exec \
+#     --bind /directflow \
+#     ${SIF} \
+#     python /scancestry/scripts/01_call_snp.py \
+#         --bam=${BAM} \
+#         --vcf-csv=${VCF_CSV} \
+#         --outdir=${CELLSNP_OUTDIR} \
+#         --threads 22
 
 # 2. Phase 
 

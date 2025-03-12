@@ -21,7 +21,7 @@ import datetime
 # [x] functionalise the program for consistency with other scripts
 # [x] paralellise across chromosomes
 # [x] improve error handling
-# [] validate arguments before running
+# [x] validate arguments before running
 
 
 def parse_arguments():
@@ -30,14 +30,19 @@ def parse_arguments():
     )
     # TODO: description = add reference
 
-    parser.add_argument("--bam", required=True, help="Input cellranger bam")
-    parser.add_argument("--outdir", required=True, help="Output directory")
+    parser.add_argument(
+        "--bam",
+        required=True,
+        type=lambda x: validate_file(x, "--bam"),
+        help="Input cellranger bam",
+    )
     parser.add_argument(
         "--vcf-csv",
         required=True,
-        help='Path to reference vcf csv, should be a csv containing 2 columns; column one should contain chromosome number (eg. "chr1" style notation), column two should contain the path to the corresponding reference VCF file for that chromosome containing candidate SNPs ',
+        type=lambda x: validate_file(x, "--vcf-csv"),
+        help='Path to reference vcf csv, should be a csv containing 2 columns; column one should contain chromosome number (eg. "chr1" style notation), column two should contain the path to the corresponding reference VCF file for that chromosome containing candidate SNPs',
     )
-    # parser.add_argument('--chrom', required=True, help='Chromosome number eg. "chr1", Ensure that chr nomenclature in bam and vcf matches')
+    parser.add_argument("--outdir", required=True, help="Output directory")
     parser.add_argument(
         "--threads", type=int, default=1, help="Number of threads to use"
     )
