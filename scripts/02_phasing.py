@@ -56,7 +56,7 @@ def parse_arguments():
     parser.add_argument(
         "--outdir",
         required=True,
-        type=lambda x: validate_directory(x, "--outdir"),
+        type=str,
         help="Output directory for glimpse",
     )
     # parser.add_argument(
