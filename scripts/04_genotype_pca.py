@@ -33,12 +33,15 @@ def parse_arguments():
     )
     parser.add_argument(
         "--ref-geno",
-        type=str,
+        type=lambda x: validate_file(x, "--ref-geno"),
         required=True,
         help="Path to the trace reference file in .geno format, a corresponding .site file must be present in the same directory",
     )
     parser.add_argument(
-        "--ref-coord", type=str, required=True, help="Path to the trace coordinate file"
+        "--ref-coord",
+        type=lambda x: validate_file(x, "--ref-coord"),
+        required=True,
+        help="Path to the trace coordinate file",
     )
 
     return parser.parse_args()
@@ -109,7 +112,7 @@ def vcf_to_geno(outdir):
     run_subprocess(vcf2geno_cmd, step_name="Converting VCF to geno format for trace")
 
 
-def trace(ref_geno, ref_coord, outdir):
+def trace(ref_geno, ref_coord, outdir, threads):
 
     # TODO: check if site file is present in same directory as geno file? maybe trace already does this?
 
@@ -126,7 +129,8 @@ def trace(ref_geno, ref_coord, outdir):
                         -c {ref_coord} \
                         -o {trace_output} \
                         -K 10 \
-                        -k 10"
+                        -k 10 \
+                        -nt {threads} "
 
     run_subprocess(
         trace_cmd, step_name="Running trace to estimate ancestry PCA coordinates"
@@ -143,7 +147,12 @@ def main():
     )
     filter_raf(min_raf=args.min_raf, outdir=args.outdir, threads=args.threads)
     vcf_to_geno(outdir=args.outdir)
-    trace(ref_geno=args.ref_geno, ref_coord=args.ref_coord, outdir=args.outdir)
+    trace(
+        ref_geno=args.ref_geno,
+        ref_coord=args.ref_coord,
+        outdir=args.outdir,
+        threads=args.threads,
+    )
 
     end = timer()
     elapsed = str(datetime.timedelta(seconds=(end - start))).split(".")[
