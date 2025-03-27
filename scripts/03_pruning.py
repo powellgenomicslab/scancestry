@@ -5,6 +5,7 @@ import datetime
 from concurrent.futures import ProcessPoolExecutor
 from itertools import repeat
 
+
 from utility_functions import (
     validate_file,
     validate_directory,
@@ -46,6 +47,20 @@ def parse_arguments():
     )
 
     return parser.parse_args()
+
+
+# utility function
+@log_function
+def remove_plink(plink_prefix):
+    """Remove / delete plink fileset
+
+    Args:
+        plink_prefix (str): plink file prefix
+    """
+    for suffix in [".pgen", ".psam", ".pvar"]:
+        if os.path.isfile(f"{plink_prefix}.{suffix}"):
+            print(f"🧹Removing temporary file: {plink_prefix}.{suffix}")
+            os.remove(f"{plink_prefix}.{suffix}")
 
 
 @log_function
@@ -152,20 +167,6 @@ def vcf_to_plink_ref(vcf, outdir, chrom, threads=1):
 
 
 @log_function
-def vcf_to_plink_blakes(vcf, outdir, chrom, threads=1):
-    """convert vcf file to plink file
-
-    Args:
-        phased_vcf_dir (str): path to input vcf
-        outdir (str): path to output plink file
-    """
-
-    # TODO: implement my method and compare the differences?
-
-    # print(f"Converting vcf: {phased_vcf_dir} to plink at output directory: {outdir}")
-
-
-@log_function
 def extract_shared_snps(vcf, outdir, chrom, threads=1):
     """
     filter each of the reference and query dataset, outputting a version of each containing only SNPs that are in both plink files
@@ -207,6 +208,9 @@ def extract_shared_snps(vcf, outdir, chrom, threads=1):
         cmd=filter_shared_plink_cmd,
         step_name=f"Make filtered plink files containing shared SNPs: {plink}_shared_snps, {output_ref_plink}_shared_snps",
     )
+
+    remove_plink(plink)
+    remove_plink(output_ref_plink)
 
 
 @log_function
@@ -267,6 +271,9 @@ def prune(vcf, outdir, chrom, threads=1):
         cmd=apply_pruning_filter_cmd, step_name="Filtering pruned SNPS for query data"
     )
 
+    remove_plink(plink_shared)
+    remove_plink(output_ref_plink_shared)
+
     # NOTE: skipping some steps from drews pipeline but I think they are unnecessary double check with her abt this
 
 
@@ -307,6 +314,10 @@ def filter_umi(phased_vcf_dir, outdir, chrom, threads=1):
     bcftools_index_cmd = f"bcftools index -f {outdir}/{chrom}/cellSNP.cells.phased.filtered.info.pruned.vcf.gz"
 
     run_subprocess(bcftools_index_cmd, step_name="Indexing output vcf files")
+    remove_plink(plink_pruned)
+    if os.path.isfile(f"{outdir}/{chrom}/ld_snps2filter.tsv"):
+        print(f"🧹Removing temporary file: {outdir}/{chrom}/ld_snps2filter.tsv")
+        os.remove(f"{outdir}/{chrom}/ld_snps2filter.tsv")
 
 
 # TODO make function to cleanup the old files that aren't required any more.
