@@ -58,6 +58,9 @@ def remove_plink(plink_prefix):
         plink_prefix (str): plink file prefix
     """
     for suffix in [".pgen", ".psam", ".pvar"]:
+
+        print(f"{plink_prefix}.{suffix}")
+
         if os.path.isfile(f"{plink_prefix}.{suffix}"):
             print(f"🧹Removing temporary file: {plink_prefix}.{suffix}")
             os.remove(f"{plink_prefix}.{suffix}")
