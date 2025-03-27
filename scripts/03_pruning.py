@@ -58,6 +58,9 @@ def remove_plink(plink_prefix):
         plink_prefix (str): plink file prefix
     """
     for suffix in [".pgen", ".psam", ".pvar"]:
+
+        print(f"{plink_prefix}.{suffix}")
+
         if os.path.isfile(f"{plink_prefix}.{suffix}"):
             print(f"🧹Removing temporary file: {plink_prefix}.{suffix}")
             os.remove(f"{plink_prefix}.{suffix}")
@@ -106,7 +109,7 @@ def vcf_to_plink(phased_vcf_dir, outdir, chrom, threads=1):
         cmd=overwrite_input_vcf_cmd,
         step_name="Applying modifications to input plink file",
     )
-
+    # file cleanup
     if os.path.isfile(f"{plink}_tmp.pvar"):
         print(f"🧹Removing temporary plink .pvar file: {plink}_tmp.pvar")
         os.remove(f"{plink}_tmp.pvar")
@@ -160,7 +163,7 @@ def vcf_to_plink_ref(vcf, outdir, chrom, threads=1):
         cmd=overwrite_input_vcf_cmd,
         step_name="Applying modifications to input plink file",
     )
-
+    # file cleanup
     if os.path.isfile(f"{output_ref_plink}_tmp.pvar"):
         print(f"🧹Removing temporary plink .pvar file: {output_ref_plink}_tmp.pvar")
         os.remove(f"{output_ref_plink}_tmp.pvar")
@@ -208,7 +211,7 @@ def extract_shared_snps(vcf, outdir, chrom, threads=1):
         cmd=filter_shared_plink_cmd,
         step_name=f"Make filtered plink files containing shared SNPs: {plink}_shared_snps, {output_ref_plink}_shared_snps",
     )
-
+    # file cleanup
     remove_plink(plink)
     remove_plink(output_ref_plink)
 
@@ -270,7 +273,7 @@ def prune(vcf, outdir, chrom, threads=1):
     run_subprocess(
         cmd=apply_pruning_filter_cmd, step_name="Filtering pruned SNPS for query data"
     )
-
+    # file cleanup
     remove_plink(plink_shared)
     remove_plink(output_ref_plink_shared)
 
@@ -314,7 +317,10 @@ def filter_umi(phased_vcf_dir, outdir, chrom, threads=1):
     bcftools_index_cmd = f"bcftools index -f {outdir}/{chrom}/cellSNP.cells.phased.filtered.info.pruned.vcf.gz"
 
     run_subprocess(bcftools_index_cmd, step_name="Indexing output vcf files")
+
+    # file cleanup
     remove_plink(plink_pruned)
+
     if os.path.isfile(f"{outdir}/{chrom}/ld_snps2filter.tsv"):
         print(f"🧹Removing temporary file: {outdir}/{chrom}/ld_snps2filter.tsv")
         os.remove(f"{outdir}/{chrom}/ld_snps2filter.tsv")
