@@ -45,7 +45,7 @@ ADMIX_OUTDIR=/path/to/output/admix
 PCA_PLOT_OUTPUT=/path/to/output/figures/pca_plot.png
 ADMIX_PLOT_OUTPUT=/path/to/output/figures/admix_plot.png
 ```
-0. Preprocess input data
+## 0. Preprocess input data
 
 a. Filter BAM on edit distance between read and reference (NM<3)
 
@@ -60,7 +60,7 @@ b. [Create glimpse chunk and gmap files](https://odelaneau.github.io/GLIMPSE/gli
 ```
 # add code to chunk each vcf in vcf csv 
 ```
-1. Run CellSNPlite to call SNPs for the single-cell data.
+## 1. Run CellSNPlite to call SNPs for the single-cell data.
 ```
 singularity exec \
 	${SIF} \
@@ -71,7 +71,7 @@ singularity exec \
 	--threads 22
 
 ```
-2. Run GLIMPSE to phase genotypes. 
+## 2. Run GLIMPSE to phase genotypes. 
 ```
 singularity exec \
 	${SIF} \
@@ -84,7 +84,7 @@ singularity exec \
 		--threads 22
 
 ```
-3. Perform LD-pruning on phased genotypes with plink.
+## 3. Perform LD-pruning on phased genotypes with plink.
 ```
 singularity exec \
 	${SIF} \
@@ -95,7 +95,7 @@ singularity exec \
 		--threads 22
 
 ```
-4. Run Trace to perform genotype PCA.
+## 4. Run Trace to perform genotype PCA.
 ```
 singularity exec \
 	${SIF} \
@@ -106,7 +106,7 @@ singularity exec \
 		--ref-coord=${REF_COORD} \
 		--threads=4
 ```
-5. Estimate ancestry admixture with FastNGSadmix.
+## 5. Estimate ancestry admixture with FastNGSadmix.
 ```
 singularity exec \
 	${SIF} \
@@ -117,7 +117,7 @@ singularity exec \
 		--n-ind=${N_IND} \
 		--threads 22
 ```
-6. Plot PCA results.
+## 6. Plot PCA results.
 ```
 singularity exec \
 	--bind /directflow/ \
@@ -129,7 +129,7 @@ singularity exec \
 		--ref-metadata-path ${REF_METADATA_PATH} \
 		--output ${PCA_PLOT_OUTPUT}
 ```
-7. Plot Admixture results.
+## 7. Plot Admixture results.
 ```
 singularity exec \
 	${SIF} \
