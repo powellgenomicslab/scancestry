@@ -54,7 +54,7 @@ singularity exec ${SIF} samtools view -T ${FASTA} -e "[NM]<3" -C -o ${BAM_FILTER
 singularity exec ${SIF} samtools index ${BAM}
 ```
 
-b. (Create glimpse chunk and gmap files)[https://odelaneau.github.io/GLIMPSE/glimpse1/commands.html#chunk]
+b. [Create glimpse chunk and gmap files](https://odelaneau.github.io/GLIMPSE/glimpse1/commands.html#chunk)
 
 
 ```
