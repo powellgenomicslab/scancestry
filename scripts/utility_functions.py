@@ -117,14 +117,24 @@ def run_subprocess(cmd, step_name):
         step_name (str): Name of the step to use in logging eg "vcf conversion to plink"
     """
 
+    # TODO:
+    #  [] add parameter to modify verbosity setting, eg only print system commands if verbosity='debug'
+
     print("Running system command:")
     print(cmd)
 
     process_out = subprocess.run(cmd, shell=True, capture_output=True, text=True)
-    print(process_out.stdout)
+    print(process_out.stdout, flush=True)
 
     if process_out.returncode == 0:
-        print(f"✅  {step_name} complete!", flush=True)
+        if process_out.stderr:
+            print(
+                process_out.stderr,
+                file=sys.stderr,
+                flush=True,  # some of the cmd line tools error without correct exit code, so always print any stderr just in case, could maybe try to parse this and return the correct error code if stderr contains eg "error"
+            )
+        print(f"✅ {step_name} complete!", flush=True)
+
     else:
         print(f"❌ {step_name} failed!", flush=True)
         error_message = (
