@@ -117,6 +117,9 @@ def run_subprocess(cmd, step_name):
         step_name (str): Name of the step to use in logging eg "vcf conversion to plink"
     """
 
+    print("Running system command:")
+    print(cmd)
+
     process_out = subprocess.run(cmd, shell=True, capture_output=True, text=True)
     print(process_out.stdout)
 

@@ -271,9 +271,11 @@ def prune(vcf, outdir, chrom, threads=1):
     run_subprocess(
         cmd=apply_pruning_filter_cmd, step_name="Filtering pruned SNPS for query data"
     )
+
     # file cleanup
     remove_plink(plink_shared)
     remove_plink(output_ref_plink_shared)
+    remove_plink(f"{output_ref_plink_shared}_pruned") # remove pruned ref - not used downstream 
 
     # NOTE: skipping some steps from drews pipeline but I think they are unnecessary double check with her abt this
 
