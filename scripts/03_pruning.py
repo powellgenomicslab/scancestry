@@ -108,9 +108,9 @@ def vcf_to_plink(phased_vcf_dir, outdir, chrom, threads=1):
         step_name="Applying modifications to input plink file",
     )
     # file cleanup
-    if os.path.isfile(f"{plink}_tmp.pvar"):
-        print(f"🧹Removing temporary plink .pvar file: {plink}_tmp.pvar")
-        os.remove(f"{plink}_tmp.pvar")
+    # if os.path.isfile(f"{plink}_tmp.pvar"):
+    #     print(f"🧹Removing temporary plink .pvar file: {plink}_tmp.pvar")
+    #     os.remove(f"{plink}_tmp.pvar")
 
 
 # TODO: need to preprocess the reference same as above?
@@ -162,9 +162,9 @@ def vcf_to_plink_ref(vcf, outdir, chrom, threads=1):
         step_name="Applying modifications to input plink file",
     )
     # file cleanup
-    if os.path.isfile(f"{output_ref_plink}_tmp.pvar"):
-        print(f"🧹Removing temporary plink .pvar file: {output_ref_plink}_tmp.pvar")
-        os.remove(f"{output_ref_plink}_tmp.pvar")
+    # if os.path.isfile(f"{output_ref_plink}_tmp.pvar"):
+    #     print(f"🧹Removing temporary plink .pvar file: {output_ref_plink}_tmp.pvar")
+    #     os.remove(f"{output_ref_plink}_tmp.pvar")
 
 
 @log_function
@@ -210,8 +210,8 @@ def extract_shared_snps(vcf, outdir, chrom, threads=1):
         step_name=f"Make filtered plink files containing shared SNPs: {plink}_shared_snps, {output_ref_plink}_shared_snps",
     )
     # file cleanup
-    remove_plink(plink)
-    remove_plink(output_ref_plink)
+    # remove_plink(plink)
+    # remove_plink(output_ref_plink)
 
 
 @log_function
@@ -273,9 +273,9 @@ def prune(vcf, outdir, chrom, threads=1):
     )
 
     # file cleanup
-    remove_plink(plink_shared)
-    remove_plink(output_ref_plink_shared)
-    remove_plink(f"{output_ref_plink_shared}_pruned") # remove pruned ref - not used downstream 
+    # remove_plink(plink_shared)
+    # remove_plink(output_ref_plink_shared)
+    # remove_plink(f"{output_ref_plink_shared}_pruned") # remove pruned ref - not used downstream
 
     # NOTE: skipping some steps from drews pipeline but I think they are unnecessary double check with her abt this
 
@@ -319,16 +319,11 @@ def filter_umi(phased_vcf_dir, outdir, chrom, threads=1):
     run_subprocess(bcftools_index_cmd, step_name="Indexing output vcf files")
 
     # file cleanup
-    remove_plink(plink_pruned)
+    # remove_plink(plink_pruned)
 
-    if os.path.isfile(f"{outdir}/{chrom}/ld_snps2filter.tsv"):
-        print(f"🧹Removing temporary file: {outdir}/{chrom}/ld_snps2filter.tsv")
-        os.remove(f"{outdir}/{chrom}/ld_snps2filter.tsv")
-
-
-# TODO make function to cleanup the old files that aren't required any more.
-
-# TODO: make process_chromosome function to feed arguments to all other functions and run in parallel
+    # if os.path.isfile(f"{outdir}/{chrom}/ld_snps2filter.tsv"):
+    #     print(f"🧹Removing temporary file: {outdir}/{chrom}/ld_snps2filter.tsv")
+    #     os.remove(f"{outdir}/{chrom}/ld_snps2filter.tsv")
 
 
 @log_function
@@ -355,7 +350,6 @@ def prune_chromosome(phased_vcf_dir, vcf, outdir, chrom, threads=1):
 
 
 def main():
-    # TODO: paralellize across the chromosomes
     start = timer()
     args = parse_arguments()
 
