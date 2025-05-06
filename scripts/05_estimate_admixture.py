@@ -19,18 +19,20 @@ def parse_arguments():
 
     parser.add_argument(
         "--pruned-vcf",
+        type=lambda x: validate_directory(x, "--pruned-vcf"),
         required=True,
         help="Input snps directory - corresponds to the pruning output directory containing LD-pruned VCFs",
     )
     parser.add_argument(
         "--ref-freq",
+        type=lambda x: validate_file(x, "--ref-freq"),
         required=True,
-        help="Ancestral population frequencies from reference panel",
+        help="Path to .frq file containing ancestral population frequencies from reference panel",
     )
     parser.add_argument(
         "--n-ind",
-        required=True,
-        help="Number of individuals in each reference population",
+        type=lambda x: validate_file(x, "--n-ind"),
+        help="Path to .nInd file containing number of individuals in each reference population",
     )
     parser.add_argument(
         "--outdir", required=True, help="Output directory for TRACE results"
@@ -47,13 +49,20 @@ def gp_to_gl(pruned_vcf, outdir, chrom):
     gp_vcf = f"{pruned_vcf}/{chrom}/cellSNP.cells.phased.filtered.info.pruned.vcf.gz"
     gl_vcf = f"{outdir}/{chrom}/cellSNP.cells.phased.filtered.info.pruned.gl.vcf.gz"
 
-    index_vcf_cmd = f"tabix -p vcf {gp_vcf} -f"
-    run_subprocess(index_vcf_cmd, step_name=f"Tabix indexing pruned vcf for {chrom}")
+    if not os.path.isfile(gp_vcf):
+        raise FileNotFoundError(
+            f"Input VCF file {pruned_vcf}/{chrom}/cellSNP.cells.phased.filtered.info.pruned.vcf.gz not found. Please ensure that pruning step (03_pruning.py) was run correctly and --pruned-vcf points to the output directory"
+        )
+    else:
+        index_vcf_cmd = f"tabix -p vcf {gp_vcf} -f"
+        run_subprocess(
+            index_vcf_cmd, step_name=f"Tabix indexing pruned vcf for {chrom}"
+        )
 
-    gp_to_gl_cmd = f"bcftools +tag2tag {gp_vcf} -- --GP-to-GL | bgzip -c > {gl_vcf}"  # is -- a typo?
-    run_subprocess(
-        gp_to_gl_cmd, step_name=f"Converting VCF tags for beagle for {chrom}"
-    )
+        gp_to_gl_cmd = f"bcftools +tag2tag {gp_vcf} -- --GP-to-GL | bgzip -c > {gl_vcf}"  # is -- a typo?
+        run_subprocess(
+            gp_to_gl_cmd, step_name=f"Converting VCF tags for beagle for {chrom}"
+        )
 
 
 def vcf_to_beagle(outdir, chrom):

@@ -95,6 +95,11 @@ def filter_raf(min_raf, outdir, threads):
     tabix_cmd = f"tabix -p vcf {outdir}/merged/cellSNP.cells.phased.filtered.info.raf.pruned.vcf.gz"
     run_subprocess(tabix_cmd, step_name="Indexing RAF-filtered vcf")
 
+    # file cleanup
+    # if os.path.isfile(pruned_vcf):
+    #     print(f"🧹Removing temporary file: {pruned_vcf}")
+    #     os.remove(f"pruned_vcf")
+
 
 def vcf_to_geno(outdir):
     """convert vcf to geno format for input into trace, wrapper around vcf2geno script from LASER

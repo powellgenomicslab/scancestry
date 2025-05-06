@@ -141,26 +141,26 @@ def vcf_to_plink_ref(vcf, outdir, chrom, threads=1):
 
     run_subprocess(cmd=vcf_to_plink_cmd, step_name="Reference VCF to plink conversion")
 
-    make_temp_pvar_header_cmd = f"grep '#' {output_ref_plink}.pvar > {output_ref_plink}_tmp.pvar"  # make temp pvar file with the same header
+    # make_temp_pvar_header_cmd = f"grep '#' {output_ref_plink}.pvar > {output_ref_plink}_tmp.pvar"  # make temp pvar file with the same header
 
-    run_subprocess(
-        cmd=make_temp_pvar_header_cmd, step_name="Make new plink.pvar header"
-    )
+    # run_subprocess(
+    #     cmd=make_temp_pvar_header_cmd, step_name="Make new plink.pvar header"
+    # )
 
-    # this cmd reformats the pvar rsid column. rsid is replaced with chr_pos_ref_alt
-    make_temp_pvar_cols_cmd = f'grep -v "#" {output_ref_plink}.pvar | awk \'BEGIN{{FS=OFS="\\t"}}{{print $1 FS $2 FS $1 "_" $2 "_" $4 "_" $5 FS $4 FS $5 FS $6 FS $7}}\' >> {output_ref_plink}_tmp.pvar'
+    # # this cmd reformats the pvar rsid column. rsid is replaced with chr_pos_ref_alt
+    # make_temp_pvar_cols_cmd = f'grep -v "#" {output_ref_plink}.pvar | awk \'BEGIN{{FS=OFS="\\t"}}{{print $1 FS $2 FS $1 "_" $2 "_" $4 "_" $5 FS $4 FS $5 FS $6 FS $7}}\' >> {output_ref_plink}_tmp.pvar'
 
-    run_subprocess(
-        cmd=make_temp_pvar_cols_cmd, step_name="Modify new plink.pvar columns"
-    )
+    # run_subprocess(
+    #     cmd=make_temp_pvar_cols_cmd, step_name="Modify new plink.pvar columns"
+    # )
 
-    # this cmd overwrites the input plink pvar file with the temporary plink pvar file, updating the rsid's for the original file
-    overwrite_input_vcf_cmd = f"cp {output_ref_plink}_tmp.pvar {output_ref_plink}.pvar"
+    # # this cmd overwrites the input plink pvar file with the temporary plink pvar file, updating the rsid's for the original file
+    # overwrite_input_vcf_cmd = f"cp {output_ref_plink}_tmp.pvar {output_ref_plink}.pvar"
 
-    run_subprocess(
-        cmd=overwrite_input_vcf_cmd,
-        step_name="Applying modifications to input plink file",
-    )
+    # run_subprocess(
+    #     cmd=overwrite_input_vcf_cmd,
+    #     step_name="Applying modifications to input plink file",
+    # )
     # file cleanup
     # if os.path.isfile(f"{output_ref_plink}_tmp.pvar"):
     #     print(f"🧹Removing temporary plink .pvar file: {output_ref_plink}_tmp.pvar")
@@ -202,8 +202,8 @@ def extract_shared_snps(vcf, outdir, chrom, threads=1):
     )
 
     # create plink files that are filtered so they only contained SNPs present in both data and reference
-    filter_shared_plink_cmd = f"plink2 --threads {threads} --pfile {plink} --extract {plink}.snps --make-pgen 'psam-cols='fid,parents,sex,phenos --out {plink}_shared_snps && \
-        plink2 --threads {threads} --pfile {output_ref_plink} --extract {output_ref_plink}.snps_ref --make-pgen --out {output_ref_plink}_shared_snps"
+    filter_shared_plink_cmd = f"plink2 --threads {threads} --pfile {plink} --extract {plink}.snps --make-pgen 'psam-cols='fid,parents,sex,phenos --out {plink}_shared_snps --max-alleles 2 --rm-dup force-first && \
+        plink2 --threads {threads} --pfile {output_ref_plink} --extract {output_ref_plink}.snps_ref --make-pgen --out {output_ref_plink}_shared_snps --max-alleles 2"
 
     run_subprocess(
         cmd=filter_shared_plink_cmd,
@@ -280,6 +280,128 @@ def prune(vcf, outdir, chrom, threads=1):
     # NOTE: skipping some steps from drews pipeline but I think they are unnecessary double check with her abt this
 
 
+def prune_modified(vcf, outdir, chrom, threads=1):
+    """Perform LD-pruning to remove highly correlated SNPs, retaining only one SNP from each LD block
+
+    Args:
+        vcf (str): path to vcf file containing reference dataset eg. 1000 genomes, hgdp, etc.
+        outdir (str): path to output plink file
+        chrom (str): chromosome
+        threads (int): number of threads to use
+    Raises:
+        ValueError: ValueError if vcf not ending in ".vcf.gz"
+    """
+    print(f"🪴 Performing LD-pruning")
+
+    plink_shared = f"{outdir}/{chrom}/cellSNP.cells.phased.filtered.info_shared_snps"
+
+    # plink file output from extract_shared_snps
+    if os.path.basename(vcf).endswith(".vcf.gz"):
+        ref_basename = os.path.basename(vcf)[
+            :-7
+        ]  # get basename, remove .vcf.gz file extension
+    else:
+        raise ValueError(f"The input --vcf file: {vcf} is not a vcf.gz file")
+    output_ref_plink_shared = f"{outdir}/{chrom}/ref_{ref_basename}_shared_snps"
+
+    # Perform LD-pruning on the reference dataset to identify which SNPs to remove / keep
+    plinK_prune_ref_cmd = f" plink2 --threads {threads} \
+            --pfile {output_ref_plink_shared} \
+            --indep-pairwise 50 5 0.5 \
+            --rm-dup force-first \
+            --out {output_ref_plink_shared}_pruned"
+
+    run_subprocess(
+        cmd=plinK_prune_ref_cmd,
+        step_name=f"Pruning reference file {output_ref_plink_shared}_pruned",
+    )
+
+    # Create a new reference file containing only one SNP from each LD-block
+    apply_pruning_filter_ref_cmd = f" plink2 --threads {threads} \
+            --pfile {output_ref_plink_shared} \
+            --extract {output_ref_plink_shared}_pruned.prune.in \
+            --make-pgen \
+            --out {output_ref_plink_shared}_pruned"
+
+    run_subprocess(
+        cmd=apply_pruning_filter_ref_cmd,
+        step_name="Filtering pruned SNPS for reference",
+    )
+
+    ###################################### modifications ######################################
+    # join the reference and query files using the snp position and alleles
+    join_cmd = f'awk -F"\\t" \'BEGIN{{OFS=FS = "\\t"}} NR==FNR{{a[$1 FS $2 FS $4 FS $5] = $0; next}} {{ind = $1 FS $2 FS $4 FS $5}} ind in a {{print a[ind], $3}}\' {output_ref_plink_shared}_pruned.pvar {plink_shared}.pvar | grep -v "##" > {outdir}/{chrom}/subset_pruned_data_1000g_key.txt'
+
+    run_subprocess(cmd=join_cmd, step_name="Making key")
+
+    # create the prune.in file to use
+    make_prune_in_cmd = f'grep -v "##" {outdir}/{chrom}/subset_pruned_data_1000g_key.txt | awk \'BEGIN{{FS=OFS="\t"}}{{print $NF}}\' > {plink_shared}.prune.in'
+    run_subprocess(cmd=make_prune_in_cmd, step_name="Making list of snps to keep")
+
+    # Create a new query file containing only one SNP from each LD-block (based on the reference pruning)
+    # NOTE: updated the --extract prune.in file
+    apply_pruning_filter_cmd = f"plink2 --threads {threads} \
+            --pfile {plink_shared} \
+            --extract {plink_shared}.prune.in \
+            --make-pgen \
+            --rm-dup 'force-first' \
+            --out {plink_shared}_pruned"
+
+    run_subprocess(
+        cmd=apply_pruning_filter_cmd, step_name="Filtering pruned SNPS for query data"
+    )
+
+    copy_pvar_cmd = f"cp {plink_shared}_pruned.pvar {plink_shared}_pruned_original.pvar"
+    run_subprocess(cmd=copy_pvar_cmd, step_name="Copying output .pvar")
+
+    # make list of snps to keep in the vcf
+    make_snps2keep_cmd = f'grep -v "#" {plink_shared}_pruned_original.pvar | awk \'BEGIN{{FS=OFS="\t"}}{{print($3)}}\' > {outdir}/{chrom}/snps2keep.txt'
+    run_subprocess(cmd=make_snps2keep_cmd, step_name="Making list of snps to keep")
+
+    make_modified_pvar_header_cmd = f'grep "#CHROM" {outdir}/{chrom}/subset_pruned_data_1000g_key.txt > {plink_shared}_pruned.pvar'
+    run_subprocess(
+        cmd=make_modified_pvar_header_cmd, step_name="writing new .pvar header"
+    )
+
+    # get the SNPs that match between snps2keep and 1000g_key
+    make_modified_pvar_cmd = f"grep -Ff {outdir}/{chrom}/snps2keep.txt {outdir}/{chrom}/subset_pruned_data_1000g_key.txt >> {plink_shared}_pruned.pvar"
+    run_subprocess(cmd=make_modified_pvar_cmd, step_name="Writing modified .pvar file")
+
+    # the next couple of commands replace the header for the pruned query plink file and use the header for the reference plink file
+
+    # create a temporary pvar, with the last column removed
+    make_temp_pvar_cmd = f"awk 'BEGIN{{FS=OFS=\"\\t\"}}NF{{NF-=1}};1' < {plink_shared}_pruned.pvar > {plink_shared}_pruned_temp.pvar"
+    run_subprocess(cmd=make_temp_pvar_cmd, step_name="Writing modified temp .pvar file")
+
+    create_header_again_cmd = (
+        f'grep "##" {output_ref_plink_shared}_pruned.pvar > {plink_shared}_pruned.pvar'
+    )
+    run_subprocess(
+        cmd=create_header_again_cmd, step_name="Re-writing modified .pvar file header"
+    )
+    # delete any empty lines in the temp pvar
+    rm_empty_lines_cmd = f'sed -i "/^$/d" {plink_shared}_pruned_temp.pvar'
+
+    run_subprocess(cmd=rm_empty_lines_cmd, step_name="Removing empty lines.")
+    # add the original data back to the pruned query file (after updating the header)
+    update_pvar_cmd = (
+        f"cat {plink_shared}_pruned_temp.pvar >> {plink_shared}_pruned.pvar"
+    )
+
+    run_subprocess(
+        cmd=update_pvar_cmd, step_name="Create query -pvar after updating header file."
+    )  # NOTE: this pvar is used to create the filterfile (ld_snps2filter)
+
+    make_reference_bed_cmd = f"plink2 --threads {threads} --pfile {output_ref_plink_shared}_pruned --make-bed --out {output_ref_plink_shared}_pruned"
+    # NOTE: this output is not used in any downstream commands, therefore this does nothing as far as I can tell
+    run_subprocess(
+        cmd=make_reference_bed_cmd,
+        step_name="Make reference bed file.",
+    )
+
+    ############################################################################
+
+
 @log_function
 def filter_umi(phased_vcf_dir, outdir, chrom, threads=1):
     """Filter VCF so that it contains only the LD-pruned snps (output from prune step)
@@ -343,7 +465,7 @@ def prune_chromosome(phased_vcf_dir, vcf, outdir, chrom, threads=1):
     )
     vcf_to_plink_ref(vcf=vcf, outdir=outdir, chrom=chrom, threads=threads)
     extract_shared_snps(vcf=vcf, outdir=outdir, chrom=chrom, threads=threads)
-    prune(vcf=vcf, outdir=outdir, chrom=chrom, threads=threads)
+    prune_modified(vcf=vcf, outdir=outdir, chrom=chrom, threads=threads)
     filter_umi(
         phased_vcf_dir=phased_vcf_dir, outdir=outdir, chrom=chrom, threads=threads
     )
