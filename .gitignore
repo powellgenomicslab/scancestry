@@ -5,3 +5,4 @@ fastNGSadmix/*
 trace.conf
 test_outdir_singularity*
 scancestry_0.0.sif
+scripts/test_run_singularity/*
