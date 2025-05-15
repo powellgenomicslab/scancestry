@@ -1,9 +1,21 @@
-test_data/*
-test_outdir/*
+
+# SIF 
+scancestry_0.0.sif
+
+# software 
 LASER-2.04/*
 fastNGSadmix/*
 trace.conf
+
+# testing data and output 
 test_outdir_singularity*
-scancestry_0.0.sif
+test_data/*
+test_outdir/*
+test_data_sample_7_smartseq/*
+test_outdir_sample_7_smartseq/*
+test_outdir_singularity_Dataset2_20250206/*
 scripts/test_run_singularity/*
-scripts/__pycache)__
+
+# other 
+scripts/__pycache__
+*.pyc
