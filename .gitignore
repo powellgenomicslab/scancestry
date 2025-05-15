@@ -14,8 +14,9 @@ test_outdir/*
 test_data_sample_7_smartseq/*
 test_outdir_sample_7_smartseq/*
 test_outdir_singularity_Dataset2_20250206/*
-scripts/test_run_singularity/*
+
 
 # other 
+scripts/test_run_*
 scripts/__pycache__
 *.pyc
