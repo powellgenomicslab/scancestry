@@ -20,3 +20,4 @@ test_outdir_singularity_Dataset2_20250206/*
 scripts/test_run_*
 scripts/__pycache__
 *.pyc
+.DS_Store
