@@ -308,8 +308,9 @@ def prune_modified(vcf, outdir, chrom, threads=1):
     plinK_prune_ref_cmd = f" plink2 --threads {threads} \
             --pfile {output_ref_plink_shared} \
             --indep-pairwise 50 5 0.5 \
-            --rm-dup force-first \
-            --out {output_ref_plink_shared}_pruned"
+            --max-alleles 2 \
+            --out {output_ref_plink_shared}_pruned"             # --rm-dup force-first \
+
 
     run_subprocess(
         cmd=plinK_prune_ref_cmd,

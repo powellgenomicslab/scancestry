@@ -22,7 +22,7 @@ GLIMPSE_OUTDIR=/directflow/SCCGGroupShare/projects/blabow/scancestry/test_outdir
 # pruning args 
 PRUNING_OUTDIR=/directflow/SCCGGroupShare/projects/blabow/scancestry/test_outdir_singularity/pruning
 
-${PYTHON} ${PYSCRIPT} 
+# ${PYTHON} ${PYSCRIPT} 
 
 singularity exec \
     --bind /directflow \
