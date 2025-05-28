@@ -19,7 +19,7 @@ from utility_functions import (
 def parse_arguments():
 
     parser = argparse.ArgumentParser(
-        description="Wrapper for execution of LD-pruning: performs LD-based purning for the GLIMPSE phased + imputed SNP files."
+        description="Wrapper for execution of LD-pruning: performs LD-based pruning for the GLIMPSE phased + imputed SNP files. Outputs a pruned VCF (used for admixture estimation), as well as a pruned VCF with reference allele frequency (RAF) filtering (used for TRACE PCA analysis) "
     )
     # TODO: description =
     parser.add_argument(
@@ -33,6 +33,12 @@ def parse_arguments():
         required=True,
         type=lambda x: validate_directory(x, "--phased-vcf-dir"),
         help="Path to glimpse output directory, containing input *phased* VCF files containing candidate SNPs: currently only works with VCF for a single chromosome.",
+    )
+    parser.add_argument(
+        "--min-raf",
+        type=float,
+        default=0.001,
+        help="Minimum reference allele frequency to use for RAF-filtered vcf output (used in downstream trace PCA projection)",
     )
     parser.add_argument(
         "--outdir",
@@ -178,7 +184,7 @@ def extract_shared_snps(vcf, outdir, chrom, threads=1):
     Raises:
         ValueError: ValueError if vcf not ending in ".vcf.gz"
     """
-    print(f"🪝 Extracting shared SNPs between input data and reference data")
+    print(f"🪝 Extracting shared SNPs between input data and reference data (chromosome: {chrom}) ...")
 
     # plink file output from vcf_to_plink
     plink = f"{outdir}/{chrom}/cellSNP.cells.phased.filtered.info"
@@ -296,7 +302,7 @@ def prune_modified(vcf, outdir, chrom, threads=1):
     Raises:
         ValueError: ValueError if vcf not ending in ".vcf.gz"
     """
-    print(f"🪴 Performing LD-pruning")
+    print(f"🪴 Performing LD-pruning (chromosome: {chrom}) ...")
 
     plink_shared = f"{outdir}/{chrom}/cellSNP.cells.phased.filtered.info_shared_snps"
 
@@ -422,13 +428,13 @@ def filter_umi(phased_vcf_dir, outdir, chrom, threads=1):
     """Filter VCF so that it contains only the LD-pruned snps (output from prune step)
 
     Args:
-    vcf (str): path to vcf file containing reference dataset eg. 1000 genomes, hgdp, etc.
+    vcf (str): path to vcf file containing the sample vcfs for each chromosome
     outdir (str): path to output plink file
     chrom (str): chromosome
     threads (int): number of threads to use
     """
 
-    print(f"🪴 Applying LD-pruning to CellSNP VCF")
+    print(f"🪴 Applying LD-pruning to CellSNP VCF (chromosome: {chrom}) ...")
 
     vcf = f"{phased_vcf_dir}/{chrom}/cellSNP.cells.phased.filtered.info.vcf.gz"
     plink_pruned = (
@@ -443,7 +449,7 @@ def filter_umi(phased_vcf_dir, outdir, chrom, threads=1):
         step_name="Generating tsv with chromosome and position of SNPs to keep after LD-filtering",
     )
 
-    apply_pruning_filter_vcf_cmd = f"gunzip -c {vcf} | sed 's/^chr//g' | bcftools view -T {outdir}/{chrom}/ld_snps2filter.tsv --threads {threads} -Oz -o {outdir}/{chrom}/cellSNP.cells.phased.filtered.info.pruned.vcf.gz -"
+    apply_pruning_filter_vcf_cmd = f"gunzip -c {vcf} | sed 's/^chr//g' | bcftools view -T {outdir}/{chrom}/ld_snps2filter.tsv --threads {threads} -Oz -o {outdir}/{chrom}/cellSNP.cells.phased.filtered.info.pruned.vcf.gz"
 
     run_subprocess(
         cmd=apply_pruning_filter_vcf_cmd,
@@ -458,13 +464,74 @@ def filter_umi(phased_vcf_dir, outdir, chrom, threads=1):
     # file cleanup
     remove_plink(plink_pruned)
 
+# add in: filter RAF here 
+
+def filter_raf(min_raf, outdir, chrom, threads):
+    """Filter vcf using a minimum reference allele frequency threshold
+
+    Args:
+        min_raf (float): Minimum reference allele frequency, SNPs with RAD below this threshold are removed
+        outdir (str): output directory path
+        threads (int): Number of threads to use
+    """
+
+    print(f"🧬 Filtering pruned sample VCF for RAF > {min_raf} (chromosome: {chrom}).")
+
+    # Generate path to the pruned cellSNP SNPs vcf
+    pruned_vcf = f"{outdir}/{chrom}/cellSNP.cells.phased.filtered.info.pruned.vcf.gz"
+
+    filter_raf_cmd = f"bcftools filter -i 'RAF>{min_raf}' --threads {threads} -Oz -o {outdir}/{chrom}/cellSNP.cells.phased.filtered.info.raf.pruned.vcf.gz {pruned_vcf}"
+    run_subprocess(filter_raf_cmd, step_name=f"Filtering VCF on RAF > {min_raf}")
+
+    tabix_cmd = f"tabix -p vcf {outdir}/{chrom}/cellSNP.cells.phased.filtered.info.raf.pruned.vcf.gz"
+    run_subprocess(tabix_cmd, step_name="Indexing RAF-filtered vcf")
+
+
+def filter_umi_ref(vcf, outdir, chrom, threads=1):
+    """Filter VCF so that it contains only the LD-pruned snps (output from prune step)
+
+    Args:
+    ref_vcf (str): path to vcf file containing reference dataset eg. 1000 genomes, hgdp, etc.
+    outdir (str): path to output plink file
+    chrom (str): chromosome
+    threads (int): number of threads to use
+    """
+
+    print(f"🪴 Creating a vcf for reference data containing the pruned sample SNPs (chromosome: {chrom})")
+    
+    # sample / query pruned vcf 
+    pruned_vcf  = f"{outdir}/{chrom}/cellSNP.cells.phased.filtered.info.raf.pruned.vcf.gz"
+
+    # generate output file name
+    if os.path.basename(vcf).endswith(".vcf.gz"):
+        ref_basename = os.path.basename(vcf)[
+            :-7
+        ]  # get basename, remove .vcf.gz file extension
+    else:
+        raise ValueError(f"The input --vcf file: {vcf} is not a vcf.gz file")
+
+    pruned_ref_vcf = f"{outdir}/{chrom}/ref_{ref_basename}_pruned.vcf.gz"
+
+    # apply_pruning_filter_ref_vcf_cmd = f"gunzip -c {vcf} | sed 's/^chr//g' | bcftools view -T {outdir}/{chrom}/ld_snps2filter.tsv --threads {threads} -Oz -o {pruned_ref_vcf}"
+
+    # filter the reference VCF to contain just the SNPs in the pruned sample vcf 
+    apply_pruning_filter_ref_vcf_cmd = f"bcftools view --regions-file {pruned_vcf} {vcf} -Oz -o {pruned_ref_vcf}"
+
+    run_subprocess(
+        cmd=apply_pruning_filter_ref_vcf_cmd,
+        step_name="Removing pruned SNPs from the reference VCF",
+    )
+    bcftools_index_cmd = f"bcftools index -f {pruned_ref_vcf}"
+
+    run_subprocess(bcftools_index_cmd, step_name="Indexing pruned reference vcf")
+
     if os.path.isfile(f"{outdir}/{chrom}/ld_snps2filter.tsv"):
         print(f"🧹Removing temporary file: {outdir}/{chrom}/ld_snps2filter.tsv")
         os.remove(f"{outdir}/{chrom}/ld_snps2filter.tsv")
 
 
 @log_function
-def prune_chromosome(phased_vcf_dir, vcf, outdir, chrom, threads=1):
+def prune_chromosome(phased_vcf_dir, vcf, min_raf, outdir, chrom, threads=1):
     """Runs all the pruning functions for one chromosome; feeds the command line args to each function
 
     Args:
@@ -486,7 +553,8 @@ def prune_chromosome(phased_vcf_dir, vcf, outdir, chrom, threads=1):
     filter_umi(
         phased_vcf_dir=phased_vcf_dir, outdir=outdir, chrom=chrom, threads=threads
     )
-
+    filter_raf(min_raf=min_raf, outdir=outdir, chrom=chrom, threads=threads)
+    filter_umi_ref(vcf=vcf, outdir=outdir, chrom=chrom, threads=1)
 
 def main():
     start = timer()
@@ -507,6 +575,7 @@ def main():
             prune_chromosome,
             repeat(args.phased_vcf_dir),
             vcf_path_dict.values(),
+            repeat(args.min_raf),
             repeat(args.outdir),
             vcf_path_dict.keys(),
         )
