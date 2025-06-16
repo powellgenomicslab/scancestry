@@ -131,14 +131,9 @@ def vcf_to_plink_ref(vcf, outdir, chrom, threads=1):
         chrom (str): chromosome
         threads (int): number of threads to use
     """
-    # generate output file name
-    if os.path.basename(vcf).endswith(".vcf.gz"):
-        ref_basename = os.path.basename(vcf)[
-            :-7
-        ]  # get basename, remove .vcf.gz file extension
-    else:
-        raise ValueError(f"The input --vcf file: {vcf} is not a vcf.gz file")
-    output_ref_plink = f"{outdir}/{chrom}/ref_{ref_basename}"
+    # # generate output file name
+
+    output_ref_plink = f"{outdir}/{chrom}/ref"
     vcf_to_plink_cmd = f"plink2 --vcf {vcf} --make-pgen --out {output_ref_plink} --silent --max-alleles 2 --threads {threads}"
 
     print(f"🔁 Converting vcf: {vcf} to plink at output directory: {outdir}/{chrom}")
@@ -189,13 +184,7 @@ def extract_shared_snps(vcf, outdir, chrom, threads=1):
     # plink file output from vcf_to_plink
     plink = f"{outdir}/{chrom}/cellSNP.cells.phased.filtered.info"
     # plink file output from vcf_to_plink_ref
-    if os.path.basename(vcf).endswith(".vcf.gz"):
-        ref_basename = os.path.basename(vcf)[
-            :-7
-        ]  # get basename, remove .vcf.gz file extension
-    else:
-        raise ValueError(f"The input --vcf file: {vcf} is not a vcf.gz file")
-    output_ref_plink = f"{outdir}/{chrom}/ref_{ref_basename}"
+    output_ref_plink = f"{outdir}/{chrom}/ref"
 
     # make TSVs containing shared snps based on chr, pos, ref, alt 
     make_shared_snp_tsvs_cmd = f"awk 'NR==FNR{{a[$1,$2,$4,$5];next}} ($1,$2,$4,$5) in a{{print $3}}' {plink}.pvar {output_ref_plink}.pvar > {output_ref_plink}.snps_ref && \
@@ -221,77 +210,7 @@ def extract_shared_snps(vcf, outdir, chrom, threads=1):
         print(f"🧹Removing temporary file: {outdir}/{chrom}/ld_snps2filter.tsv")
         os.remove(file)
 
-
-
-# @log_function
-# def prune(vcf, outdir, chrom, threads=1):
-#     """Perform LD-pruning to remove highly correlated SNPs, retaining only one SNP from each LD block
-
-#     Args:
-#         vcf (str): path to vcf file containing reference dataset eg. 1000 genomes, hgdp, etc.
-#         outdir (str): path to output plink file
-#         chrom (str): chromosome
-#         threads (int): number of threads to use
-#     Raises:
-#         ValueError: ValueError if vcf not ending in ".vcf.gz"
-#     """
-#     print(f"🪴 Performing LD-pruning")
-
-#     plink_shared = f"{outdir}/{chrom}/cellSNP.cells.phased.filtered.info_shared_snps"
-
-#     # plink file output from extract_shared_snps
-#     if os.path.basename(vcf).endswith(".vcf.gz"):
-#         ref_basename = os.path.basename(vcf)[
-#             :-7
-#         ]  # get basename, remove .vcf.gz file extension
-#     else:
-#         raise ValueError(f"The input --vcf file: {vcf} is not a vcf.gz file")
-#     output_ref_plink_shared = f"{outdir}/{chrom}/ref_{ref_basename}_shared_snps"
-
-#     # Perform LD-pruning on the reference dataset to identify which SNPs to remove / keep
-
-#     plinK_prune_ref_cmd = f" plink2 --threads {threads} \
-#         --pfile {output_ref_plink_shared} \
-#         --indep-pairwise 50 5 0.5 \
-#         --max-alleles 2 \
-#         --out {output_ref_plink_shared}_pruned"  # --rm-dup force-first \
-
-#     run_subprocess(
-#         cmd=plinK_prune_ref_cmd, step_name=f"Pruning {output_ref_plink_shared}_pruned"
-#     )
-
-#     # Create a new reference file containing only one SNP from each LD-block
-#     apply_pruning_filter_ref_cmd = f" plink2 --threads {threads} \
-#             --pfile {output_ref_plink_shared} \
-#             --extract {output_ref_plink_shared}_pruned.prune.in \
-#             --make-pgen \
-#             --out {output_ref_plink_shared}_pruned"
-
-#     run_subprocess(
-#         cmd=apply_pruning_filter_ref_cmd,
-#         step_name="Filtering pruned SNPS for reference",
-#     )
-
-#     # Create a new query file containing only one SNP from each LD-block (based on the reference pruning)
-#     apply_pruning_filter_cmd = f"plink2 --threads {threads} \
-#             --pfile {plink_shared} \
-#             --extract {output_ref_plink_shared}_pruned.prune.in \
-#             --make-pgen \
-#             --out {plink_shared}_pruned"
-
-#     run_subprocess(
-#         cmd=apply_pruning_filter_cmd, step_name="Filtering pruned SNPS for query data"
-#     )
-
-#     # file cleanup
-#     remove_plink(plink_shared)
-#     remove_plink(output_ref_plink_shared)
-#     remove_plink(f"{output_ref_plink_shared}_pruned") # remove pruned ref - not used downstream
-
-#     # NOTE: skipping some steps from drews pipeline but I think they are unnecessary double check with her abt this
-
-
-def prune_modified(vcf, outdir, chrom, threads=1):
+def prune(vcf, outdir, chrom, threads=1):
     """Perform LD-pruning to remove highly correlated SNPs, retaining only one SNP from each LD block
 
     Args:
@@ -306,14 +225,7 @@ def prune_modified(vcf, outdir, chrom, threads=1):
 
     plink_shared = f"{outdir}/{chrom}/cellSNP.cells.phased.filtered.info_shared_snps"
 
-    # plink file output from extract_shared_snps
-    if os.path.basename(vcf).endswith(".vcf.gz"):
-        ref_basename = os.path.basename(vcf)[
-            :-7
-        ]  # get basename, remove .vcf.gz file extension
-    else:
-        raise ValueError(f"The input --vcf file: {vcf} is not a vcf.gz file")
-    output_ref_plink_shared = f"{outdir}/{chrom}/ref_{ref_basename}_shared_snps"
+    output_ref_plink_shared = f"{outdir}/{chrom}/ref_shared_snps"
 
     # Perform LD-pruning on the reference dataset to identify which SNPs to remove / keep
     plinK_prune_ref_cmd = f" plink2 --threads {threads} \
@@ -491,10 +403,10 @@ def filter_umi_ref(vcf, outdir, chrom, threads=1):
     """Filter VCF so that it contains only the LD-pruned snps (output from prune step)
 
     Args:
-    ref_vcf (str): path to vcf file containing reference dataset eg. 1000 genomes, hgdp, etc.
-    outdir (str): path to output plink file
-    chrom (str): chromosome
-    threads (int): number of threads to use
+        ref_vcf (str): path to vcf file containing reference dataset eg. 1000 genomes, hgdp, etc.
+        outdir (str): path to output plink file
+        chrom (str): chromosome
+        threads (int): number of threads to use
     """
 
     print(f"🪴 Creating a vcf for reference data containing the pruned sample SNPs (chromosome: {chrom})")
@@ -503,19 +415,13 @@ def filter_umi_ref(vcf, outdir, chrom, threads=1):
     pruned_vcf  = f"{outdir}/{chrom}/cellSNP.cells.phased.filtered.info.raf.pruned.vcf.gz"
 
     # generate output file name
-    if os.path.basename(vcf).endswith(".vcf.gz"):
-        ref_basename = os.path.basename(vcf)[
-            :-7
-        ]  # get basename, remove .vcf.gz file extension
-    else:
-        raise ValueError(f"The input --vcf file: {vcf} is not a vcf.gz file")
+    pruned_ref_vcf = f"{outdir}/{chrom}/ref_pruned.vcf.gz"
 
-    pruned_ref_vcf = f"{outdir}/{chrom}/ref_{ref_basename}_pruned.vcf.gz"
-
-    # apply_pruning_filter_ref_vcf_cmd = f"gunzip -c {vcf} | sed 's/^chr//g' | bcftools view -T {outdir}/{chrom}/ld_snps2filter.tsv --threads {threads} -Oz -o {pruned_ref_vcf}"
-
+    # NOTE: can likely optmimise this further 
     # filter the reference VCF to contain just the SNPs in the pruned sample vcf 
-    apply_pruning_filter_ref_vcf_cmd = f"bcftools view --regions-file {pruned_vcf} {vcf} -Oz -o {pruned_ref_vcf}"
+    # rename chrs with bcftools instead of sed could be faster 
+
+    apply_pruning_filter_ref_vcf_cmd = f"bcftools view {vcf} | sed 's/^chr//g' | bcftools view -T {pruned_vcf} -Oz -o {pruned_ref_vcf}"
 
     run_subprocess(
         cmd=apply_pruning_filter_ref_vcf_cmd,
@@ -548,8 +454,7 @@ def prune_chromosome(phased_vcf_dir, vcf, min_raf, outdir, chrom, threads=1):
     )
     vcf_to_plink_ref(vcf=vcf, outdir=outdir, chrom=chrom, threads=threads)
     extract_shared_snps(vcf=vcf, outdir=outdir, chrom=chrom, threads=threads)
-    prune_modified(vcf=vcf, outdir=outdir, chrom=chrom, threads=threads)
-    # prune(vcf=vcf, outdir=outdir, chrom=chrom, threads=threads)
+    prune(vcf=vcf, outdir=outdir, chrom=chrom, threads=threads)
     filter_umi(
         phased_vcf_dir=phased_vcf_dir, outdir=outdir, chrom=chrom, threads=threads
     )
