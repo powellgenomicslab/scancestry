@@ -40,11 +40,35 @@ source /directflow/SCCGGroupShare/projects/blabow/scancestry/scripts/test_run_sa
 
 # 3. Prune
 
+# singularity exec \
+#     --bind /directflow \
+# 	${SIF} \
+# 	python /directflow/SCCGGroupShare/projects/blabow/scancestry/scripts/03_pruning.py \
+# 		--vcf-csv=${VCF_CSV_GLIMPSE} \
+# 		--phased-vcf-dir=${GLIMPSE_OUTDIR} \
+# 		--outdir=${PRUNING_OUTDIR} \
+# 		--threads 22
+
+# 4. PCA
+
 singularity exec \
     --bind /directflow \
-	${SIF} \
-	python /directflow/SCCGGroupShare/projects/blabow/scancestry/scripts/03_pruning.py \
-		--vcf-csv=${VCF_CSV_GLIMPSE} \
-		--phased-vcf-dir=${GLIMPSE_OUTDIR} \
-		--outdir=${PRUNING_OUTDIR} \
-		--threads 22
+    ${SIF} \
+        python /directflow/SCCGGroupShare/projects/blabow/scancestry/scripts/04_genotype_pca.py \
+        --pruned-vcf=${PRUNING_OUTDIR} \
+        --outdir=${PCA_OUTDIR} \
+        --ref-coord=${REF_COORD} \
+        --ref-geno=${REF_GENO} \
+        --threads 22
+
+# 5. Admix 
+
+# singularity exec \
+#     --bind /directflow \
+# 	${SIF} \
+# 	python /scancestry/scripts/05_estimate_admixture.py \
+# 		--pruned-vcf=${PRUNING_OUTDIR} \
+# 		--outdir=${ADMIX_OUTDIR} \
+# 		--ref-freq=${REF_FREQ} \
+# 		--n-ind=${N_IND} \
+# 		--threads 22

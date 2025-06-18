@@ -88,7 +88,7 @@ singularity exec \
 singularity exec \
     --bind /directflow \
     ${SIF} \
-        python /scancestry/scripts/04_genotype_pca.py \
+        python /directflow/SCCGGroupShare/projects/blabow/scancestry/scripts/04_genotype_pca.py \
         --pruned-vcf=${PRUNING_OUTDIR} \
         --outdir=${PCA_OUTDIR} \
         --ref-geno=${REF_GENO} \
@@ -100,7 +100,7 @@ singularity exec \
 singularity exec \
     --bind /directflow \
 	${SIF} \
-	python /scancestry/scripts/05_estimate_admixture.py \
+	python /directflow/SCCGGroupShare/projects/blabow/scancestry/scripts/05_estimate_admixture.py \
 		--pruned-vcf=${PRUNING_OUTDIR} \
 		--outdir=${ADMIX_OUTDIR} \
 		--ref-freq=${REF_FREQ} \
