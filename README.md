@@ -18,11 +18,6 @@ A prepared reference dataset, made from publicly available data (HGDP + 1000 Gen
 
 # Quick-start guide
 
-```
-
-
-```
-
 ## 0. Preprocess input data.
 
 Filter BAM on edit distance between read and reference (NM<3)
