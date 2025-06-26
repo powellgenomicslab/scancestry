@@ -19,24 +19,8 @@ A prepared reference dataset, made from publicly available data (HGDP + 1000 Gen
 # Quick-start guide
 
 ```
-
 # Path to Singularity image
 SIF=/path/to/scancestry_0.0.sif
-
-# Path to inputs
-
-
-
-
-
-
-
-# Path to outputs
-
-
-
-
-
 
 ```
 
