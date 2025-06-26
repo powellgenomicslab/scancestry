@@ -11,9 +11,9 @@ Install the singularity image:
 singularity pull scancestry_0.0.sif docker://blakebowen/scancestry:0.0
 ```
 
-Download the reference data (optional): 
+# Reference dataset
 
-Reference data can be downloaded [here](https://drive.google.com/drive/folders/1I2w7bqsPyPioAHf1S_fen6INXHJVtHlJ)
+A prepared reference dataset, made from publically available data (HGDP + 1000 Genomes) can be downloaded [here](https://drive.google.com/drive/folders/1I2w7bqsPyPioAHf1S_fen6INXHJVtHlJ)
 
 
 # Quick-start guide
