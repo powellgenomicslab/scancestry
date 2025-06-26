@@ -19,8 +19,7 @@ A prepared reference dataset, made from publicly available data (HGDP + 1000 Gen
 # Quick-start guide
 
 ```
-# Path to Singularity image
-SIF=/path/to/scancestry_0.0.sif
+
 
 ```
 
@@ -29,6 +28,9 @@ SIF=/path/to/scancestry_0.0.sif
 Filter BAM on edit distance between read and reference (NM<3)
 
 ```
+
+# Path to Singularity image
+SIF=/path/to/scancestry_0.0.sif
 FASTA=/path/to/ref_data/ref.fasta
 BAM=/path/to/data/SAMPLE1_chr.bam
 BAM_FILTERED=/path/to/data/SAMPLE1_chr_filtered.bam
