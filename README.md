@@ -1,4 +1,4 @@
-# scancestry
+# scAncestry
 Annotates the genetic ancestry of single cell samples. 
 
 <img src="images/flowchart.png" alt="flowchart" height="400"/>
