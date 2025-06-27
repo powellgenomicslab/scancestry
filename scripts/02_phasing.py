@@ -16,15 +16,6 @@ from utility_functions import (
 from timeit import default_timer as timer
 import datetime
 
-# TODO:
-
-#  [] Exit script if error occurs - currently tries to keep running downstream steps even when one previous step has an error.
-#  [] Improve error handling: cancel all glimpse phase processes if there is an error in one
-#  [] check for valid inputs
-#
-
-# REFER TO GLMPSE 1 manual: https://odelaneau.github.io/GLIMPSE/glimpse1/
-
 
 def parse_arguments():
     parser = argparse.ArgumentParser(
@@ -308,3 +299,5 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+# REFER TO GLMPSE 1 manual: https://odelaneau.github.io/GLIMPSE/glimpse1/

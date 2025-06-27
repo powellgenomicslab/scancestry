@@ -17,12 +17,6 @@ from utility_functions import (
 from timeit import default_timer as timer
 import datetime
 
-# TODO:
-# [x] functionalise the program for consistency with other scripts
-# [x] paralellise across chromosomes
-# [x] improve error handling
-# [x] validate arguments before running
-
 
 def parse_arguments():
     parser = argparse.ArgumentParser(
