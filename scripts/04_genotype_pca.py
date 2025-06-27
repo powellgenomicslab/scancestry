@@ -25,17 +25,17 @@ def parse_arguments():
     parser.add_argument(
         "--threads", type=int, default=1, help="Number of threads to use"
     )
-    # parser.add_argument(
-    #     "--ref-geno",
-    #     type=lambda x: validate_file(x, "--ref-geno"),
-    #     required=True,
-    #     help="Path to the trace reference file in .geno format, a corresponding .site file must be present in the same directory",
-    # )
     parser.add_argument(
         "--ref-coord",
         type=lambda x: validate_file(x, "--ref-coord"),
         required=True,
         help="Path to the trace coordinate file",
+    )
+    parser.add_argument(
+        "--ref-vcf",
+        type=lambda x: validate_file(x, "--ref-vcf"),
+        required=True,
+        help="Path to the reference VCF file",
     )
 
     return parser.parse_args()
@@ -67,6 +67,17 @@ def combine_chromosomes(pruned_vcf, prefix, outdir, threads):
     # combine the chromosome vcfs into 1 file
     concat_cmd = f"bcftools concat {' '.join(vcf_list)} --threads {threads} -Oz -o {merged_vcf_dir}/{prefix}.vcf.gz"
     run_subprocess(concat_cmd, step_name="Concatenating individual chromosome vcfs")
+
+
+def filter_ref_vcf(ref_vcf, prefix, ref_coord, outdir):
+    """
+     filters the reference VCF, to only include the samples that are in the PCA reference coordinates file and ensure the sample sample list is provided for the PCA coords and reference .geno files
+     The PCA ref should have related individuals removed. 
+    """
+    # here, "prefix" should be the prefix for the sample vcf, output is the pruned reference VCF, with just the same SNPs as the sample vcf
+    filter_ref_vcf_cmd = f"bcftools view --regions-file {outdir}/merged/{prefix}.vcf.gz {ref_vcf} -Oz -o {outdir}/merged/ref_pruned_filtered.vcf.gz"
+
+    run_subprocess(filter_ref_vcf_cmd, "Filtering reference VCF file samples")
 
 
 def vcf_to_geno(outdir, prefix):
@@ -123,50 +134,16 @@ def main():
         pruned_vcf=args.pruned_vcf, outdir=args.outdir, prefix="cellSNP.cells.phased.filtered.info.raf.pruned",threads=args.threads
     )
 
-    end = timer()
-    elapsed = str(datetime.timedelta(seconds=(end - start))).split(".")[
-        0
-    ]  # get runtime in hh::mm:ss
-    print(f"⏰ combine chromosomes for sample finished in {elapsed}")
-    # combine chromosomes for reference data
-    combine_chromosomes(
-        pruned_vcf=args.pruned_vcf, outdir=args.outdir, prefix="ref_pruned",threads=args.threads
-    )
-
-    end = timer()
-    elapsed = str(datetime.timedelta(seconds=(end - start))).split(".")[
-        0
-    ]  # get runtime in hh::mm:ss
-    print(f"⏰ combine chromosomes for sample finished in {elapsed}")
-
-    # filter_raf(min_raf=args.min_raf, outdir=args.outdir, threads=args.threads)
-
-    end = timer()
-    elapsed = str(datetime.timedelta(seconds=(end - start))).split(".")[
-        0
-    ]  # get runtime in hh::mm:ss
-    print(f"⏰ Filter RAF finished in {elapsed}")
-
     # run vcf2geno on the merged sample vcf
     vcf_to_geno(outdir=args.outdir, prefix = "cellSNP.cells.phased.filtered.info.raf.pruned")
-
-    end = timer()
-    elapsed = str(datetime.timedelta(seconds=(end - start))).split(".")[
-        0
-    ]  # get runtime in hh::mm:ss
-    print(f"⏰ VCF to geno (sample) finished in {elapsed}")
     
-    # run vcf2geno on the merged reference vcf 
-    vcf_to_geno(outdir=args.outdir, prefix = "ref_pruned")
+    filter_ref_vcf(prefix="cellSNP.cells.phased.filtered.info.raf.pruned", ref_vcf=args.ref_vcf, ref_coord=args.ref_coord, outdir=args.outdir)
 
-    end = timer()
-    elapsed = str(datetime.timedelta(seconds=(end - start))).split(".")[
-        0
-    ]  # get runtime in hh::mm:ss
-    print(f"⏰ VCF to geno (reference) finished in {elapsed}")
+    # run vcf2geno on the reference vcf 
+    vcf_to_geno(outdir=args.outdir, prefix = "ref_pruned_filtered")
 
     trace(
-        ref_prefix="ref_pruned",
+        ref_prefix="ref_pruned_filtered",
         sample_prefix="cellSNP.cells.phased.filtered.info.raf.pruned",
         ref_coord=args.ref_coord,
         outdir=args.outdir,

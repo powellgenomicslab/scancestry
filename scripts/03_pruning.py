@@ -116,11 +116,6 @@ def vcf_to_plink(phased_vcf_dir, outdir, chrom, threads=1):
         print(f"🧹Removing temporary plink .pvar file: {plink}_tmp.pvar")
         os.remove(f"{plink}_tmp.pvar")
 
-
-# TODO: need to preprocess the reference same as above?
-#       just need to convert rsid to chr_pos_ref_alt
-
-
 @log_function
 def vcf_to_plink_ref(vcf, outdir, chrom, threads=1):
     """convert reference vcf file to plink and change rsid to chr_pos_ref_alt format, to extract common snps between ref and query data
@@ -140,26 +135,7 @@ def vcf_to_plink_ref(vcf, outdir, chrom, threads=1):
 
     run_subprocess(cmd=vcf_to_plink_cmd, step_name="Reference VCF to plink conversion")
 
-    # make_temp_pvar_header_cmd = f"grep '#' {output_ref_plink}.pvar > {output_ref_plink}_tmp.pvar"  # make temp pvar file with the same header
 
-    # run_subprocess(
-    #     cmd=make_temp_pvar_header_cmd, step_name="Make new plink.pvar header"
-    # )
-
-    # # this cmd reformats the pvar rsid column. rsid is replaced with chr_pos_ref_alt
-    # make_temp_pvar_cols_cmd = f'grep -v "#" {output_ref_plink}.pvar | awk \'BEGIN{{FS=OFS="\\t"}}{{print $1 FS $2 FS $1 "_" $2 "_" $4 "_" $5 FS $4 FS $5 FS $6 FS $7}}\' >> {output_ref_plink}_tmp.pvar'
-
-    # run_subprocess(
-    #     cmd=make_temp_pvar_cols_cmd, step_name="Modify new plink.pvar columns"
-    # )
-
-    # # this cmd overwrites the input plink pvar file with the temporary plink pvar file, updating the rsid's for the original file
-    # overwrite_input_vcf_cmd = f"cp {output_ref_plink}_tmp.pvar {output_ref_plink}.pvar"
-
-    # run_subprocess(
-    #     cmd=overwrite_input_vcf_cmd,
-    #     step_name="Applying modifications to input plink file",
-    # )
     # # file cleanup
     if os.path.isfile(f"{output_ref_plink}_tmp.pvar"):
         print(f"🧹Removing temporary plink .pvar file: {output_ref_plink}_tmp.pvar")
@@ -325,13 +301,6 @@ def prune(vcf, outdir, chrom, threads=1):
         if os.path.isfile(file):
             print(f"🧹Removing temporary file: {file}")
             os.remove(file)
-    
-    # make_reference_bed_cmd = f"plink2 --threads {threads} --pfile {output_ref_plink_shared}_pruned --make-bed --out {output_ref_plink_shared}_pruned"
-    # # NOTE: this output is not used in any downstream commands, therefore this does nothing as far as I can tell
-    # run_subprocess(
-    #     cmd=make_reference_bed_cmd,
-    #     step_name="Make reference bed file.",
-    # )
 
 
 
@@ -399,43 +368,6 @@ def filter_raf(min_raf, outdir, chrom, threads):
     run_subprocess(tabix_cmd, step_name="Indexing RAF-filtered vcf")
 
 
-def filter_umi_ref(vcf, outdir, chrom, threads=1):
-    """Filter VCF so that it contains only the LD-pruned snps (output from prune step)
-
-    Args:
-        ref_vcf (str): path to vcf file containing reference dataset eg. 1000 genomes, hgdp, etc.
-        outdir (str): path to output plink file
-        chrom (str): chromosome
-        threads (int): number of threads to use
-    """
-
-    print(f"🪴 Creating a vcf for reference data containing the pruned sample SNPs (chromosome: {chrom})")
-    
-    # sample / query pruned vcf 
-    pruned_vcf  = f"{outdir}/{chrom}/cellSNP.cells.phased.filtered.info.raf.pruned.vcf.gz"
-
-    # generate output file name
-    pruned_ref_vcf = f"{outdir}/{chrom}/ref_pruned.vcf.gz"
-
-    # NOTE: can likely optmimise this further 
-    # filter the reference VCF to contain just the SNPs in the pruned sample vcf 
-    # rename chrs with bcftools instead of sed could be faster 
-
-    apply_pruning_filter_ref_vcf_cmd = f"bcftools view {vcf} | sed 's/^chr//g' | bcftools view -T {pruned_vcf} -Oz -o {pruned_ref_vcf}"
-
-    run_subprocess(
-        cmd=apply_pruning_filter_ref_vcf_cmd,
-        step_name="Removing pruned SNPs from the reference VCF",
-    )
-    bcftools_index_cmd = f"bcftools index -f {pruned_ref_vcf}"
-
-    run_subprocess(bcftools_index_cmd, step_name="Indexing pruned reference vcf")
-
-    if os.path.isfile(f"{outdir}/{chrom}/ld_snps2filter.tsv"):
-        print(f"🧹Removing temporary file: {outdir}/{chrom}/ld_snps2filter.tsv")
-        os.remove(f"{outdir}/{chrom}/ld_snps2filter.tsv")
-
-
 @log_function
 def prune_chromosome(phased_vcf_dir, vcf, min_raf, outdir, chrom, threads=1):
     """Runs all the pruning functions for one chromosome; feeds the command line args to each function
@@ -459,7 +391,7 @@ def prune_chromosome(phased_vcf_dir, vcf, min_raf, outdir, chrom, threads=1):
         phased_vcf_dir=phased_vcf_dir, outdir=outdir, chrom=chrom, threads=threads
     )
     filter_raf(min_raf=min_raf, outdir=outdir, chrom=chrom, threads=threads)
-    filter_umi_ref(vcf=vcf, outdir=outdir, chrom=chrom, threads=1)
+    # filter_umi_ref(vcf=vcf, outdir=outdir, chrom=chrom, threads=1)
 
 def main():
     start = timer()
