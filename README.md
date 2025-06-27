@@ -24,7 +24,7 @@ A prepared reference dataset made from publicly available data (HGDP + 1000 Geno
 ## 0. Preprocess input data.
 
 scAncestry takes as input a scRNA-seq BAM (or CRAM) file. Prior to running scAncestry, filter the input BAM on edit distance between read and reference (NM<3).
-To run this step, you will need access a reference genome fasta file, which can be downloaded from the [10x Genomics website](https://www.10xgenomics.com/support/software/cell-ranger/latest/release-notes/cr-reference-release-notes#2020-a) as part of the Cellranger reference pack.
+To run this step, you will need to download a reference genome fasta file, which can be downloaded from the [10x Genomics website](https://www.10xgenomics.com/support/software/cell-ranger/latest/release-notes/cr-reference-release-notes#2020-a) as part of the Cellranger reference pack.
 
 ```
 
