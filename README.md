@@ -71,28 +71,32 @@ singularity exec \
 PRUNING_OUTDIR=/path/to/output/pruning
 
 singularity exec \
+    --bind /directflow \
 	${SIF} \
-	python /scancestry/scripts/03_pruning.py \
-		--vcf-csv=${VCF_CSV} \
+	python /directflow/SCCGGroupShare/projects/blabow/scancestry/scripts/03_pruning.py \
+		--vcf-csv=${VCF_CSV_GLIMPSE} \
 		--phased-vcf-dir=${GLIMPSE_OUTDIR} \
 		--outdir=${PRUNING_OUTDIR} \
 		--threads 22
+
 
 ```
 ## 4. Run Trace to perform genotype PCA.
 ```
 
 REF_COORD=/path/to/ref_data/gnomad.genomes.v3.1.2.hgdp_tgp.miss0.01.maf0.01.pruned.RefPC.coord
-REF_GENO=/path/to/ref_data/gnomad.genomes.v3.1.2.hgdp_tgp.miss0.01.maf0.01.geno
+REF_VCF=/path/to/ref_data/gnomad.genomes.v3.1.2.hgdp_tgp.miss0.01.maf0.01.vcf.gz
+
 PCA_OUTDIR=/path/to/output/pca
 singularity exec \
-	${SIF} \
-		python /scancestry/scripts/04_genotype_pca.py \
-		--pruned-vcf=${PRUNING_OUTDIR} \
-		--outdir=${PCA_OUTDIR} \
-		--ref-geno=${REF_GENO} \
-		--ref-coord=${REF_COORD} \
-		--threads=4
+    --bind /directflow \
+    ${SIF} \
+        python /directflow/SCCGGroupShare/projects/blabow/scancestry/scripts/04_genotype_pca.py \
+        --pruned-vcf=${PRUNING_OUTDIR} \
+        --outdir=${PCA_OUTDIR} \
+        --ref-coord=${REF_COORD} \
+        --ref-vcf=${REF_VCF} \
+        --threads 22
 ```
 ## 5. Estimate ancestry admixture with FastNGSadmix.
 ```
