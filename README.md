@@ -1,4 +1,4 @@
-# scancestry
+# scAncestry
 Annotates the genetic ancestry of single cell samples. 
 
 <img src="images/flowchart.png" alt="flowchart" height="400"/>
@@ -11,48 +11,36 @@ Install the singularity image:
 singularity pull scancestry_0.0.sif docker://blakebowen/scancestry:0.0
 ```
 
+# Reference dataset
+
+A prepared reference dataset, made from publicly available data (HGDP + 1000 Genomes) can be downloaded [here](https://drive.google.com/drive/folders/1I2w7bqsPyPioAHf1S_fen6INXHJVtHlJ).
+
 
 # Quick-start guide
+
+## 0. Preprocess input data.
+
+Filter BAM on edit distance between read and reference (NM<3)
 
 ```
 
 # Path to Singularity image
 SIF=/path/to/scancestry_0.0.sif
-
-# Path to inputs
 FASTA=/path/to/ref_data/ref.fasta
 BAM=/path/to/data/SAMPLE1_chr.bam
 BAM_FILTERED=/path/to/data/SAMPLE1_chr_filtered.bam
-VCF_CSV=/path/to/ref_data/chr_vcf_locations.csv
-GLIMPSE_CSV=/path/to/ref_data/glimpse_input.csv
-REF_COORD=/path/to/ref_data/gnomad.genomes.v3.1.2.hgdp_tgp.miss0.01.maf0.01.pruned.RefPC.coord
-REF_GENO=/path/to/ref_data/gnomad.genomes.v3.1.2.hgdp_tgp.miss0.01.maf0.01.geno
-REF_FREQ=/path/to/ref_data/gnomad.genomes.v3.1.2.hgdp_tgp.phased_rare_snps.ancestry.miss0.05_updated_ids_updated_freqs_af01.frq
-N_IND=/path/to/ref_data/gnomad.genomes.v3.1.2.hgdp_tgp.phased_rare_snps.ancestry.miss0.05_updated_ids.nInd
 
-# Path to plotting inputs
-SAMPLE_COORD=/path/to/output/pca/trace/superpop_pc10.ProPC.coord
-REF_METADATA_PATH=/path/to/ref_data/ref_ancestries_dt.csv
-SAMPLE_NAME=SAMPLE1
-SAMPLE_ADMIX_PATH=/path/to/output/admix/fastNGSadmix/continental_admixture_no_mideast.qopt
-
-# Path to outputs
-CELLSNP_OUTDIR=/path/to/output/cellsnp-lite
-GLIMPSE_OUTDIR=/path/to/output/glimpse
-PRUNING_OUTDIR=/path/to/output/pruning
-PCA_OUTDIR=/path/to/output/pca
-ADMIX_OUTDIR=/path/to/output/admix
-PCA_PLOT_OUTPUT=/path/to/output/figures/pca_plot.png
-ADMIX_PLOT_OUTPUT=/path/to/output/figures/admix_plot.png
-```
-0. Preprocess BAM by filtering on edit distance between read and reference (NM<3)
-```
 singularity exec ${SIF} samtools view -T ${FASTA} -e "[NM]<3" -C -o ${BAM_FILTERED} ${BAM}
-singularity exec ${SIF} samtools index ${BAM}
+singularity exec ${SIF} samtools index ${BAM_FILTERED}
 ```
 
-1. Run CellSNPlite to call SNPs for the single-cell data.
+## 1. Run CellSNPlite to call SNPs for the single-cell data.
 ```
+
+# The vcf-csv contains a mapping of each chromosome and the path to the corresponding reference VCF.
+VCF_CSV=/path/to/ref_data/chr_vcf_locations.csv 
+CELLSNP_OUTDIR=/path/to/output/cellsnp-lite
+
 singularity exec \
 	${SIF} \
 	python /scancestry/scripts/01_call_snp.py \
@@ -62,8 +50,11 @@ singularity exec \
 	--threads 22
 
 ```
-2. Run GLIMPSE to phase genotypes.
+## 2. Run GLIMPSE to phase genotypes. 
 ```
+GLIMPSE_CSV=/path/to/ref_data/glimpse_input.csv
+GLIMPSE_OUTDIR=/path/to/output/glimpse
+
 singularity exec \
 	${SIF} \
 	python /scancestry/scripts/02_phasing.py \
@@ -75,30 +66,44 @@ singularity exec \
 		--threads 22
 
 ```
-3. Perform LD-pruning on phased genotypes with plink.
+## 3. Perform LD-pruning on phased genotypes with plink.
 ```
+PRUNING_OUTDIR=/path/to/output/pruning
+
 singularity exec \
+    --bind /directflow \
 	${SIF} \
-	python /scancestry/scripts/03_pruning.py \
-		--vcf-csv=${VCF_CSV} \
+	python /directflow/SCCGGroupShare/projects/blabow/scancestry/scripts/03_pruning.py \
+		--vcf-csv=${VCF_CSV_GLIMPSE} \
 		--phased-vcf-dir=${GLIMPSE_OUTDIR} \
 		--outdir=${PRUNING_OUTDIR} \
 		--threads 22
 
+
 ```
-4. Run Trace to perform genotype PCA.
+## 4. Run Trace to perform genotype PCA.
 ```
+
+REF_COORD=/path/to/ref_data/gnomad.genomes.v3.1.2.hgdp_tgp.miss0.01.maf0.01.pruned.RefPC.coord
+REF_VCF=/path/to/ref_data/gnomad.genomes.v3.1.2.hgdp_tgp.miss0.01.maf0.01.vcf.gz
+
+PCA_OUTDIR=/path/to/output/pca
 singularity exec \
-	${SIF} \
-		python /scancestry/scripts/04_genotype_pca.py \
-		--pruned-vcf=${PRUNING_OUTDIR} \
-		--outdir=${PCA_OUTDIR} \
-		--ref-geno=${REF_GENO} \
-		--ref-coord=${REF_COORD} \
-		--threads=4
+    --bind /directflow \
+    ${SIF} \
+        python /directflow/SCCGGroupShare/projects/blabow/scancestry/scripts/04_genotype_pca.py \
+        --pruned-vcf=${PRUNING_OUTDIR} \
+        --outdir=${PCA_OUTDIR} \
+        --ref-coord=${REF_COORD} \
+        --ref-vcf=${REF_VCF} \
+        --threads 22
 ```
-5. Estimate ancestry admixture with FastNGSadmix.
+## 5. Estimate ancestry admixture with FastNGSadmix.
 ```
+REF_FREQ=/path/to/ref_data/gnomad.genomes.v3.1.2.hgdp_tgp.phased_rare_snps.ancestry.miss0.05_updated_ids_updated_freqs_af01.frq
+N_IND=/path/to/ref_data/gnomad.genomes.v3.1.2.hgdp_tgp.phased_rare_snps.ancestry.miss0.05_updated_ids.nInd
+ADMIX_OUTDIR=/path/to/output/admix
+
 singularity exec \
 	${SIF} \
 	python /scancestry/scripts/05_estimate_admixture.py \
@@ -108,8 +113,15 @@ singularity exec \
 		--n-ind=${N_IND} \
 		--threads 22
 ```
-6. Plot PCA results.
+## 6. Plot PCA results.
 ```
+
+SAMPLE_COORD=/path/to/output/pca/trace/superpop_pc10.ProPC.coord
+REF_METADATA_PATH=/path/to/ref_data/ref_ancestries_dt.csv
+SAMPLE_NAME=SAMPLE1
+
+PCA_PLOT_OUTPUT=/path/to/output/figures/pca_plot.png
+
 singularity exec \
 	--bind /directflow/ \
 	${SIF} \
@@ -120,8 +132,12 @@ singularity exec \
 		--ref-metadata-path ${REF_METADATA_PATH} \
 		--output ${PCA_PLOT_OUTPUT}
 ```
-7. Plot Admixture results.
+## 7. Plot Admixture results.
 ```
+SAMPLE_ADMIX_PATH=/path/to/output/admix/fastNGSadmix/continental_admixture_no_mideast.qopt
+
+ADMIX_PLOT_OUTPUT=/path/to/output/figures/admix_plot.png
+
 singularity exec \
 	${SIF} \
 	Rscript /scancestry/scripts/07_plot_admixture.R \

@@ -10,9 +10,11 @@ trace.conf
 # testing data and output 
 test_outdir_singularity*
 test*
-test_outdir/*
-test_data_sample_7_smartseq/*
-test_outdir_sample_7_smartseq/*
-test_outdir_singularity_Dataset2_20250206/*
+
+# reference data for running locally 
 refdata/*
 ref_data/*
+
+# other 
+scripts/__pycache__
+*.pyc
