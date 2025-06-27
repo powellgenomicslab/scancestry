@@ -35,9 +35,11 @@ singularity exec ${SIF} samtools index ${BAM_FILTERED}
 ```
 
 ## 1. Run CellSNPlite to call SNPs for the single-cell data.
+
+The vcf-csv contains a mapping of each chromosome and the path to the corresponding reference VCF - see [here](https://github.com/powellgenomicslab/scancestry/tree/main/example_input) for examples of how this should be formatted.
+
 ```
 
-# The vcf-csv contains a mapping of each chromosome and the path to the corresponding reference VCF.
 VCF_CSV=/path/to/ref_data/chr_vcf_locations.csv 
 CELLSNP_OUTDIR=/path/to/output/cellsnp-lite
 
