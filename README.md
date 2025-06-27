@@ -20,7 +20,7 @@ A prepared reference dataset made from publicly available data (HGDP + 1000 Geno
 
 ## 0. Preprocess input data.
 
-Filter BAM on edit distance between read and reference (NM<3).
+scAncestry takes as input a scRNA-seq BAM file. We recommend to filter the input BAM on edit distance between read and reference (NM<3).
 
 ```
 
