@@ -28,7 +28,7 @@ scAncestry takes as input a scRNA-seq BAM file. Prior to running scAncestry, fil
 ```
 
 # Path to Singularity image
-SIF=/path/to/scancestry_0.0.sif
+SIF=/path/to/scancestry_0.1.0.sif
 FASTA=/path/to/ref_data/ref.fasta
 BAM=/path/to/data/SAMPLE1_chr.bam
 BAM_FILTERED=/path/to/data/SAMPLE1_chr_filtered.bam
