@@ -7,7 +7,7 @@ Annotates the genetic ancestry of single cell samples.
 # Installation 
 
 Dependencies:
-* [singularity](https://docs.sylabs.io/guides/3.5/user-guide/introduction.html) > 3.6.0-1.el7
+* [singularity](https://docs.sylabs.io/guides/3.5/user-guide/introduction.html)
 
 Install the singularity image:
 ```
