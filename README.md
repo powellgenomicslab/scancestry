@@ -8,7 +8,7 @@ Annotates the genetic ancestry of single cell samples.
 
 Install the singularity image:
 ```
-singularity pull scancestry_0.0.sif docker://blakebowen/scancestry:0.0
+singularity pull scancestry_0.0.sif docker://blakebowen/scancestry:0.1.0
 ```
 
 # Reference dataset
