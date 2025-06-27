@@ -8,7 +8,7 @@ Annotates the genetic ancestry of single cell samples.
 
 Install the singularity image:
 ```
-singularity pull scancestry_0.0.sif docker://blakebowen/scancestry:0.1.0
+singularity pull scancestry_0.1.0.sif docker://blakebowen/scancestry:0.1.0
 ```
 
 # Reference dataset
@@ -75,7 +75,7 @@ PRUNING_OUTDIR=/path/to/output/pruning
 singularity exec \
     --bind /directflow \
 	${SIF} \
-	python /directflow/SCCGGroupShare/projects/blabow/scancestry/scripts/03_pruning.py \
+	python /scancestry/scripts/03_pruning.py \
 		--vcf-csv=${VCF_CSV_GLIMPSE} \
 		--phased-vcf-dir=${GLIMPSE_OUTDIR} \
 		--outdir=${PRUNING_OUTDIR} \
