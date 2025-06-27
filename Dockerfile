@@ -20,7 +20,7 @@ RUN micromamba install \
     r-base \
     samtools \
     bcftools \
-    plink2 \
+    plink2=2.00a2.3 \
     glimpse-bio=1 \
     cellsnp-lite \
     r-tidyverse \
