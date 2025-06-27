@@ -16,5 +16,7 @@ refdata/*
 ref_data/*
 
 # other 
+scripts/test_run_*
 scripts/__pycache__
 *.pyc
+.DS_Store
