@@ -64,6 +64,52 @@ def check_bam_indexed(bam):
         raise FileNotFoundError(f"Missing index for input file: {bam}")
 
 
+def get_bam_chr_annotation_style(bam):
+    """Get the chromosome annotation style from the BAM header.
+
+    Args:
+        bam (str): Path to input BAM file.
+
+    Returns:
+        str: "UCSC" or "ENSEMBL/NCBI" based on the chromosome naming convention.
+    """
+    cmd = f"samtools view -H {bam} | grep '^@SQ' | head -n 1 | awk '{{print $2}}' | cut -d ':' -f 2"
+    # result = run_subprocess(cmd, "Getting chromosome annotation style")
+    result = subprocess.run(cmd, shell=True, check=True, text=True, capture_output=True)
+    if result.returncode != 0:
+        sys.exit(f"❌ Could not determine chromosome nomenclature for --bam: {bam}")
+    else:
+        if result.stdout.startswith("chr"):
+            print("BAM file is using UCSC (chr) notation")
+            return "UCSC"
+        else:
+            print("BAM file is using ENSEMBL/NCBI (non-chr) notation")
+            return "ENSEMBL/NCBI"
+
+
+# create a function that returns the chromosome annotation style for a VCF file - either "UCSC" or "ENSEMBL/NCBI", using bcftools and run_subprocess
+def get_vcf_chr_annotation_style(vcf):
+    """Get the chromosome annotation style from the VCF header.
+
+    Args:
+        vcf (str): Path to input VCF file.
+
+    Returns:
+        str: "UCSC" or "ENSEMBL/NCBI" based on the chromosome naming convention.
+    """
+    cmd = f"bcftools view -h {vcf} | grep '^##contig=' | head -n 1 | awk -F '=' '{{print $2}}' | cut -d ',' -f 1"
+    result = subprocess.run(cmd, shell=True, check=True, text=True, capture_output=True)
+    if result.returncode != 0:
+        sys.exit(f"❌ Could not determine chromosome nomenclature for --vcf: {vcf}")
+    else:
+        if result.stdout.startswith("chr"):
+            print("VCF file is using UCSC (chr) notation")
+            return "UCSC"
+        else:
+            print("VCF file is using ENSEMBL/NCBI (non-chr) notation")
+            return "ENSEMBL/NCBI"
+
+
 @log_function
 def check_chr_anno(bam, vcf):
     """check that chr annotation matches for the input VCF and BAM
@@ -73,14 +119,19 @@ def check_chr_anno(bam, vcf):
         vcf (str): path to input vcf file (for a single chromosome)
     """
     print("Checking genome nomenclature for vcf and bam files.")
-    compare_vcf_bam_script = "/scancestry/scripts/compare_vcf_bam_genome.sh"
-    compare_cmd = f"{compare_vcf_bam_script} {bam} {vcf}"
-    return_code = subprocess.run(compare_cmd, shell=True).returncode
+    # compare_vcf_bam_script = "/scancestry/scripts/compare_vcf_bam_genome.sh"
+    # compare_cmd = f"{compare_vcf_bam_script} {bam} {vcf}"
+    # return_code = subprocess.run(compare_cmd, shell=True).returncode
 
-    if return_code != 0:
+    bam_anno = get_bam_chr_annotation_style(bam)
+    vcf_anno = get_vcf_chr_annotation_style(vcf)
+
+    if bam_anno != vcf_anno:
         sys.exit("❌ Chromosome nomenclature for --vcf and --bam does not match")
     else:
         print("✅ Chromosome nomenclature matches for vcf and bam!")
+
+    return bam_anno, vcf_anno
 
 
 @log_function
