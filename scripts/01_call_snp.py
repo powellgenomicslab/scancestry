@@ -22,8 +22,6 @@ def parse_arguments():
     parser = argparse.ArgumentParser(
         description="Wrapper for execution of Cellsnp-lite: calls SNPs from a 10x BAM file. \nIf you use cellSNP-lite, please consider citing Huang et al. (https://doi.org/10.1093/bioinformatics/btab358)."
     )
-    # TODO: description = add reference
-
     parser.add_argument(
         "--bam",
         required=True,
@@ -97,7 +95,8 @@ def get_vcf_chr_annotation_style(vcf):
     Returns:
         str: "UCSC" or "ENSEMBL/NCBI" based on the chromosome naming convention.
     """
-    cmd = f"bcftools view -h {vcf} | grep '^##contig=' | head -n 1 | awk -F '=' '{{print $2}}' | cut -d ',' -f 1"
+    cmd = f"bcftools view -h {vcf} | grep '^##contig=' | head -n 1 | awk -F '[<,>]' '{{print $2}}' | awk -F '=' '{{print $2}}'"
+    # cmd = f"bcftools view -h {vcf} | grep '^##contig=' | head -n 1 | awk -F '[<,>]' '{{print $2}}' | awk -F '=' '{{print $1}}'" # test error handling with this
     result = subprocess.run(cmd, shell=True, check=True, text=True, capture_output=True)
     if result.returncode != 0:
         sys.exit(f"❌ Could not determine chromosome nomenclature for --vcf: {vcf}")
@@ -161,6 +160,73 @@ def call_snps(bam, vcf, outdir, chrom):
     index_cmd = f"tabix -p vcf {outdir}/{chrom}/cellSNP.cells.vcf.gz"
     run_subprocess(index_cmd, "Indexing cellsnp-lite output vcf")
 
+    print("🧹 Cleaning up temporary files...")
+    temp_files = [
+        f"{outdir}/{chrom}/cellSNP.base.vcf.gz",
+        f"{outdir}/{chrom}/cellSNP.samples.tsv",
+        f"{outdir}/{chrom}/cellSNP.tag.AD.mtx",
+        f"{outdir}/{chrom}/cellSNP.tag.DP.mtx",
+        f"{outdir}/{chrom}/cellSNP.tag.OTH.mtx",
+    ]
+
+    for file in temp_files:
+        if os.path.exists(file):
+            os.remove(file)
+            print(f"🧹 Removed cellsnp output file: {file}")
+
+
+@log_function
+def call_chromosome_snps(bam, vcf, outdir, chrom):
+    """Wrapper function to call SNPs for a specific chromosome. First checks the chromosome annotation matches for the reference VCF and input BAM, then calls SNPs.
+
+    Args:
+        bam (str): Path to input BAM file.
+        vcf (str): Path to input VCF file for the chromosome.
+        outdir (str): Output directory.
+        chrom (str): Chromosome name.
+    """
+    print(f"🔍 Checking chromosome annotation for {chrom}...")
+    bam_anno, vcf_anno = check_chr_anno(bam, vcf)
+    print(f"📞 Calling SNPs for {chrom}...")
+    call_snps(bam, vcf, outdir, chrom)
+    print(f"📞  SNP calling for {chrom} completed.")
+
+    if bam_anno == "ENSEMBL/NCBI":
+        print("🔃 Converting chromosome name to UCSC 'chr' style for output VCF...")
+
+        # TODO might be cleaner to just include this in the singularity image rather than manually create the extra file every time
+        make_chrom_map_cmd = f'echo -e "1\tchr1\n2\tchr2\n3\tchr3\n4\tchr4\n5\tchr5\n6\tchr6\n7\tchr7\n8\tchr8\n9\tchr9\n10\tchr10\n11\tchr11\n12\tchr12\n13\tchr13\n14\tchr14\n15\tchr15\n16\tchr16\n17\tchr17\n18\tchr18\n19\tchr19\n20\tchr20\n21\tchr21\n22\tchr22\nX\tchrX\nY\tchrY\nM\tchrM\nMT\tchrM" > {outdir}/{chrom}/chr_mapping.txt'
+        # chrom_num = chrom.replace("chr", "")
+        # make_chrom_map_cmd = (
+        #     f"echo -e {chrom_num}\t{chrom} > {outdir}/{chrom}/chr_mapping.txt"
+        # )
+
+        # if chrom == "chr5":
+        #     raise Exception("ERROR: Testing error handling")
+
+        # convert chromosome name to UCSC "chr" style
+        run_subprocess(make_chrom_map_cmd, "Creating chromosome mapping file")
+        rename_chrs_cmd = f"bcftools annotate --rename-chrs {outdir}/{chrom}/chr_mapping.txt {outdir}/{chrom}/cellSNP.cells.vcf.gz > {outdir}/{chrom}/cellSNP.cells.temp.vcf.gz"
+        run_subprocess(rename_chrs_cmd, "Renaming chromosomes in output VCF")
+        os.remove(f"{outdir}/{chrom}/cellSNP.cells.vcf.gz")  # remove the old file
+        os.rename(
+            f"{outdir}/{chrom}/cellSNP.cells.temp.vcf.gz",
+            f"{outdir}/{chrom}/cellSNP.cells.vcf.gz",  # replace it with the renamed one
+        )
+
+        os.remove(f"{outdir}/{chrom}/chr_mapping.txt")
+
+    else:
+        print("✅ Input BAM file is already in UCSC 'chr' style, no conversion needed.")
+        # just copy the output VCF to the final name
+
+    if not os.path.exists(f"{outdir}/{chrom}/cellSNP.cells.vcf.gz"):
+        raise FileNotFoundError(
+            f"Output VCF file {outdir}/{chrom}/cellSNP.cells.vcf.gz not found. Cellsnp-lite may have failed for {chrom}."
+        )
+    else:
+        return "Success!"  # return the path to the output VCF
+
 
 def main():
     start = timer()
@@ -175,17 +241,24 @@ def main():
 
     with ProcessPoolExecutor(max_workers=args.threads) as executor:
 
-        executor.map(check_chr_anno, repeat(args.bam), vcf_path_dict.values())
-
-        executor.map(
-            call_snps,
+        results = executor.map(
+            call_chromosome_snps,
             repeat(args.bam),
             vcf_path_dict.values(),
             repeat(args.outdir),
             vcf_path_dict.keys(),
         )
 
-        # may be slightly cleaner to just map over the dict.keys, provide the dict as an argument, and subset out the corresponding value within each function
+        # this is kind of hacky way to ensure the errors are printed to the log
+        # processpoolexecutor docs: If a fn call raises an exception, then that exception will be raised when its value is retrieved from the iterator
+        # This helps to ensure exceptions are raised, and errors within the child processes are printed to the stderr/stdout
+
+        for i, result in enumerate(results):
+            chromosome = list(vcf_path_dict.keys())[i]
+            try:
+                print(f"✅ Processed {chromosome} result: {result}")
+            except Exception as e:
+                print(f"❌ Error processing {chromosome}: {e}")
 
     end = timer()
     elapsed = str(datetime.timedelta(seconds=(end - start))).split(".")[
