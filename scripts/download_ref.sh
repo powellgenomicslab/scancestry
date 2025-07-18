@@ -43,22 +43,27 @@ fi
 download_command="gdown --folder --id $folder_id -O "${ref_data_dir}""
 
 echo $download_command
-# eval $download_command
+eval $download_command
 
 # unzip the .geno file 
 gunzip "${ref_data_dir}"/ref_data/gnomad.genomes.v3.1.2.hgdp_tgp.miss0.01.maf0.01.geno.gz
 
 # Set up the paths within the vcf_csv files to point to the correct location using absolute paths
-vcf_csv_cellsnplite="${ref_data_dir}"/ref_data/chr_vcf_locations_cellsnplite.csv
+vcf_csv_cellsnplite_chr="${ref_data_dir}"/ref_data/chr_vcf_locations_cellsnplite_chr.csv
+vcf_csv_cellsnplite_non_chr="${ref_data_dir}"/ref_data/chr_vcf_locations_cellsnplite_non_chr.csv
+
 vcf_csv_glimpse="${ref_data_dir}"/ref_data/chr_vcf_locations_glimpse.csv
 glimpse_chunks_csv="${ref_data_dir}"/ref_data/glimpse_chunks.csv
 
 # use sed to replace the paths in the vcf_csv files with absolute paths
-sed -i "s|/path/to/|${ref_data_dir}/|g" "${vcf_csv_cellsnplite}"
+sed -i "s|/path/to/|${ref_data_dir}/|g" "${vcf_csv_cellsnplite_chr}"
+sed -i "s|/path/to/|${ref_data_dir}/|g" "${vcf_csv_cellsnplite_non_chr}"
 sed -i "s|/path/to/|${ref_data_dir}/|g" "${vcf_csv_glimpse}"
 sed -i "s|/path/to/|${ref_data_dir}/|g" "${glimpse_chunks_csv}"
 
-
-# TODO add in .md5 for the downloaded files
-
 # add in some checks to make sure all the files were downloaded 
+cd ${ref_data_dir}
+
+echo "Validating checksums for downloaded files..."
+md5sum -c checksums.md5 
+echo "Checksum validation complete..."
