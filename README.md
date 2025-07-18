@@ -20,6 +20,11 @@ A prepared reference dataset made from publicly available data (HGDP + 1000 Geno
 
 We additionally provide a script to automatically download and configure the reference dataset. 
 
+```
+# Example code to download reference dataset here
+
+```
+
 # Quick-start guide
 
 ## 0. Preprocess input data.
