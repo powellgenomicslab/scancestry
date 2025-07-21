@@ -8,6 +8,8 @@ if [ -z "${ref_data_dir}" ]; then
     # exit 1
 fi
 
+echo "Downloading reference data to: ${ref_data_dir} ..."
+
 if [ ! -f "${ref_data_dir}" ]; then 
     # Check if the path is a directory or a file
     if [ -d "${ref_data_dir}" ]; then
@@ -22,11 +24,12 @@ else
 fi
 
 # Ref data folder
-drive_folder=https://drive.google.com/drive/folders/1DRB8jWNDEeIVJCs4OpDplmFhm5WVEVG_?usp=drive_link
+# drive_folder=https://drive.google.com/drive/folders/1DRB8jWNDEeIVJCs4OpDplmFhm5WVEVG_?usp=drive_link
+drive_folder="https://drive.google.com/drive/folders/1VQFusYALB8B65tCc71xu5L818L3xv5Tv?usp=drive_link"
 
 # convert the folder link into a download link
 folder_id=$(echo $drive_folder | grep -oP '(?<=folders/)[^?]+')
-download_link="https://drive.google.com/uc?export=download&id=$folder_id"
+download_link="https://drive.google.com/uc?export=download&id=${folder_id}" # cellsnplite non-chr vcf files
 
 # curl -L -o "${ref_data_dir}"/scAncestry_ref_data.zip "$download_link" && unzip -q "${ref_data_dir}"/scAncestry_ref_data.zip -d "${ref_data_dir}"
 
@@ -66,4 +69,3 @@ cd ${ref_data_dir}
 
 echo "Validating checksums for downloaded files..."
 md5sum -c checksums.md5 
-echo "Checksum validation complete..."
