@@ -64,6 +64,8 @@ def gp_to_gl(pruned_vcf, outdir, chrom):
             gp_to_gl_cmd, step_name=f"Converting VCF tags for beagle for {chrom}"
         )
 
+        return "Success!"
+
 
 def vcf_to_beagle(outdir, chrom):
 
@@ -76,6 +78,7 @@ def vcf_to_beagle(outdir, chrom):
     run_subprocess(
         vcf_to_beagle_cmd, step_name=f"Converting gl VCF to beagle format for {chrom}"
     )
+    return "Success!"
 
 
 def merge_beagle(outdir):
@@ -130,6 +133,9 @@ def estimate_admixture(outdir, ref_freq, n_ind):
     run_subprocess(estimate_admix_cmd, "Estimating admixture with fastNGSadmix")
 
 
+# TODO wrap all parallel processes into a function
+
+
 def main():
     start = timer()
 
@@ -138,13 +144,30 @@ def main():
 
     # execute in parallel across chromosomes
     with ProcessPoolExecutor(max_workers=args.threads) as executor:
-        executor.map(make_outdir, repeat(args.outdir), chrom_list)
+
+        results = executor.map(make_outdir, repeat(args.outdir), chrom_list)
 
         # print("🏷️ Converting VCF tags...")
-        executor.map(gp_to_gl, repeat(args.pruned_vcf), repeat(args.outdir), chrom_list)
+        results = executor.map(
+            gp_to_gl, repeat(args.pruned_vcf), repeat(args.outdir), chrom_list
+        )
+
+        for i, result in enumerate(results):
+            chromosome = chrom_list[i]
+            try:
+                print(f"✅ Processed {chromosome} result: {result}")
+            except Exception as e:
+                print(f"❌ Error processing {chromosome}: {e}")
 
         # print("🐶 Converting VCF to Beagle...")
-        executor.map(vcf_to_beagle, repeat(args.outdir), chrom_list)
+        results = executor.map(vcf_to_beagle, repeat(args.outdir), chrom_list)
+
+        for i, result in enumerate(results):
+            chromosome = chrom_list[i]
+            try:
+                print(f"✅ Processed {chromosome} result: {result}")
+            except Exception as e:
+                print(f"❌ Error processing {chromosome}: {e}")
 
     merge_beagle(outdir=args.outdir)
 

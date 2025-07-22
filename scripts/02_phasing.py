@@ -153,6 +153,7 @@ def glimpse_phase_chunk(
     run_subprocess(
         glimpse_phase_cmd, f"Glimpse phasing for {chrom} chunk {chunk_number}"
     )
+    return "Success!"
 
 
 @log_function
@@ -210,6 +211,24 @@ def glimpse_ligate_chunks(chrom, outdir, threads, min_info):
     )
     run_subprocess(tabix_index_cmd, "GLIMPSE vcf tabix indexation")
 
+    output_files = [
+        f"{outdir}/{chrom}/cellSNP.cells.phased.filtered.info.vcf.gz",
+        f"{outdir}/{chrom}/cellSNP.cells.phased.filtered.info.vcf.gz.tbi",
+        # f"{outdir}/{chrom}/cellSNP.cells.phased.bcf",
+        # f"{outdir}/{chrom}/cellSNP.cells.phased.bcf.csi",
+        # f"{outdir}/{chrom}/cellSNP.cells.phased.vcf",
+        # f"{outdir}/{chrom}/cellSNP.cells.phased.vcf.tbi",
+        # f"{outdir}/{chrom}/chunks_list.txt",
+    ]
+
+    for file in output_files:
+        if not os.path.isfile(file):
+            raise FileNotFoundError(
+                f"❌ The expected output file {file} was not created. Glimpse phasing may have failed"
+            )
+        else:
+            return "Success!"
+
     # TODO: cleanup the bcf if this is no longer used downstream?
 
 
@@ -257,12 +276,14 @@ def main():
 
     os.makedirs(args.outdir, exist_ok=True)
     for chrom in set(glimpse_arg_df["chrom"]):
-        make_outdir(outdir=args.outdir, chrom=chrom) #TODO maybe replace this function with os.makedirs
+        make_outdir(
+            outdir=args.outdir, chrom=chrom
+        )  # TODO maybe replace this function with os.makedirs
 
     # run glimpse in parallel across chromosome chunks
     with ProcessPoolExecutor(max_workers=args.threads) as executor:
 
-        executor.map(
+        results = executor.map(
             glimpse_phase_chunk,
             glimpse_arg_df["chunk_number"].tolist(),
             glimpse_arg_df["coords_with_buffer"].tolist(),  # input region
@@ -275,6 +296,16 @@ def main():
             # repeat(args.log),
         )
 
+        for i, result in enumerate(results):
+            try:
+                print(
+                    f'Task {i+1} (chunk {glimpse_arg_df["chunk_number"][i]}) result: {result}'
+                )
+            except Exception as e:
+                print(
+                    f'Task {i+1}  (chunk {glimpse_arg_df["chunk_number"][i]}) failed: {e}'
+                )
+
     # use extra threads if possible. only used if multiples of n_chrom are used eg 22, 44
     nchrom = glimpse_arg_df["chrom"].nunique()
     threads_per_chrom = 1 if nchrom < args.threads else nchrom // args.threads
@@ -282,7 +313,7 @@ def main():
     # ligate the chunks together into phased chromosome, convert to vcf and index
     with ProcessPoolExecutor(max_workers=max(22, nchrom)) as executor:
 
-        executor.map(
+        result = executor.map(
             glimpse_ligate_chunks,
             set(glimpse_arg_df["chrom"]),
             repeat(args.outdir),
@@ -290,6 +321,12 @@ def main():
             repeat(args.min_info),
         )
 
+        for i, result in enumerate(results):
+            chromosome = set(glimpse_arg_df["chrom"])[i]
+            try:
+                print(f"✅ Processed {chromosome} result: {result}")
+            except Exception as e:
+                print(f"❌ Error processing {chromosome}: {e}")
     end = timer()
     elapsed = str(datetime.timedelta(seconds=(end - start))).split(".")[
         0
