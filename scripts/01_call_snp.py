@@ -191,6 +191,7 @@ def call_chromosome_snps(bam, vcf, outdir, chrom):
     call_snps(bam, vcf, outdir, chrom)
     print(f"📞  SNP calling for {chrom} completed.")
 
+    # Handle 'non-chr' style chromosome names
     if bam_anno == "ENSEMBL/NCBI":
         print("🔃 Converting chromosome name to UCSC 'chr' style for output VCF...")
 
@@ -206,7 +207,8 @@ def call_chromosome_snps(bam, vcf, outdir, chrom):
 
         # convert chromosome name to UCSC "chr" style
         run_subprocess(make_chrom_map_cmd, "Creating chromosome mapping file")
-        rename_chrs_cmd = f"bcftools annotate --rename-chrs {outdir}/{chrom}/chr_mapping.txt {outdir}/{chrom}/cellSNP.cells.vcf.gz > {outdir}/{chrom}/cellSNP.cells.temp.vcf.gz"
+        # rename_chrs_cmd = f"bcftools annotate --rename-chrs {outdir}/{chrom}/chr_mapping.txt {outdir}/{chrom}/cellSNP.cells.vcf.gz | bgzip -c > {outdir}/{chrom}/cellSNP.cells.temp.vcf.gz"
+        rename_chrs_cmd = f"bcftools annotate --rename-chrs {outdir}/{chrom}/chr_mapping.txt {outdir}/{chrom}/cellSNP.cells.vcf.gz | bgzip -c > {outdir}/{chrom}/cellSNP.cells.temp.vcf.gz"
         run_subprocess(rename_chrs_cmd, "Renaming chromosomes in output VCF")
         os.remove(f"{outdir}/{chrom}/cellSNP.cells.vcf.gz")  # remove the old file
         os.rename(
@@ -215,6 +217,10 @@ def call_chromosome_snps(bam, vcf, outdir, chrom):
         )
 
         os.remove(f"{outdir}/{chrom}/chr_mapping.txt")
+
+        print("📁 Indexing renamed-chrs cellsnp-lite output vcf...")
+        index_cmd = f"tabix -f -p vcf {outdir}/{chrom}/cellSNP.cells.vcf.gz"
+        run_subprocess(index_cmd, "Indexing renamed-chrs cellsnp-lite output vcf")
 
     else:
         print("✅ Input BAM file is already in UCSC 'chr' style, no conversion needed.")
