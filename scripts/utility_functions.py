@@ -140,7 +140,7 @@ def run_subprocess(cmd, step_name):
         error_message = (
             f"❌ {step_name} failed!\n"
             f"Return code: {process_out.returncode}\n"
-            f"Error output: {process_out.stderr}"
+            f"Error output: {process_out.stderr}\n\n"
         )
         # print(error_message, flush=True)
         print(
