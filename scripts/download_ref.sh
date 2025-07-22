@@ -24,12 +24,12 @@ else
 fi
 
 # Ref data folder
-# drive_folder=https://drive.google.com/drive/folders/1DRB8jWNDEeIVJCs4OpDplmFhm5WVEVG_?usp=drive_link
-drive_folder="https://drive.google.com/drive/folders/1VQFusYALB8B65tCc71xu5L818L3xv5Tv?usp=drive_link"
+# drive_folder=https://drive.google.com/drive/folders/1DRB8jWNDEeIVJCs4OpDplmFhm5WVEVG_?usp=drive_link # parent folder
+drive_folder="https://drive.google.com/drive/folders/1VQFusYALB8B65tCc71xu5L818L3xv5Tv?usp=drive_link" # cellsnplite chr vcf files
 
 # convert the folder link into a download link
-folder_id=$(echo $drive_folder | grep -oP '(?<=folders/)[^?]+')
-download_link="https://drive.google.com/uc?export=download&id=${folder_id}" # cellsnplite non-chr vcf files
+# folder_id=$(echo $drive_folder | grep -oP '(?<=folders/)[^?]+')
+# download_link="https://drive.google.com/uc?export=download&id=${folder_id}" # cellsnplite non-chr vcf files
 
 # curl -L -o "${ref_data_dir}"/scAncestry_ref_data.zip "$download_link" && unzip -q "${ref_data_dir}"/scAncestry_ref_data.zip -d "${ref_data_dir}"
 
@@ -43,7 +43,7 @@ fi
 
 # gdown command to download the folder
 # use gdown because it doesn't need to be configured or set up, can be installed easily with pip install, and only requires the google drive download link 
-download_command="gdown --folder --id $folder_id -O "${ref_data_dir}""
+download_command="gdown --folder -O "${ref_data_dir}" --continue $drive_folder" 
 
 echo $download_command
 eval $download_command
