@@ -18,10 +18,13 @@ singularity pull scancestry_0.1.0.sif docker://blakebowen/scancestry:0.1.0
 
 A prepared reference dataset made from publicly available data (HGDP + 1000 Genomes, hg38 assembly) can be downloaded [here](https://drive.google.com/drive/folders/1I2w7bqsPyPioAHf1S_fen6INXHJVtHlJ).
 
-We additionally provide a script to automatically download and configure the reference dataset. 
+We additionally provide a [script](https://github.com/powellgenomicslab/scancestry/blob/main/scripts/download_ref.sh) to automatically download and configure the reference dataset. 
+Due to the large size of the reference dataset, we recommend running submitting this as a job to the cluster. If the files were not completely downloaded and you get an error, please try running the script after a few minutes, and it should continue from where it left off.
 
 ```
-# Example code to download reference dataset here
+chmod u+x download_ref.sh
+
+./download_ref.sh /path/to/ref_data/
 
 ```
 
