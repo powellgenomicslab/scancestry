@@ -50,7 +50,7 @@ singularity exec ${SIF} samtools view -T ${FASTA} -e "[NM]<3" -C -o ${BAM_FILTER
 singularity exec ${SIF} samtools index ${BAM_FILTERED}
 ```
 
-### 2. Run full scAncestry with the provided reference data
+### 2. Run full scAncestry pipeline with the provided reference data
 We provide a [script](https://github.com/powellgenomicslab/scancestry/blob/main/scripts/scancestry.sh) to automatically run scAncestry using the provided reference data, designed to be used in conjunction with the downloader script. 
 
 ```
