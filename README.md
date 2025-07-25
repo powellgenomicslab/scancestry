@@ -51,10 +51,14 @@ singularity exec ${SIF} samtools index ${BAM_FILTERED}
 We provide a [script](https://github.com/powellgenomicslab/scancestry/blob/main/scripts/scancestry.sh) to automatically run scAncestry using the provided reference data, designed to be used in conjunction with the downloader script. 
 
 ```
-# run scAncestry
+
+OUTDIR=/path/to/outdir/sample1
+THREADS=22
+
+chmod u+x ./scancestry.sh
+./scancestry.sh ${BAM_FILTERED} ${REF_DATA_DIR} ${SIF} ${OUTDIR} ${THREADS}
 
 ```
-
 
 
 # For power-users: How to run scAncestry with custom reference / individual steps
