@@ -32,7 +32,7 @@ This quick-start guide shows how to run scAncestry with the provided reference d
 
 ### 1. Preprocess input data.
 
-scAncestry takes as input a scRNA-seq BAM (or CRAM) file. Prior to running scAncestry, we stronly recommend to filter the input BAM on edit distance between read and reference (NM<3).
+scAncestry takes as input a scRNA-seq BAM (or CRAM) file. Prior to running scAncestry, we strongly recommend to filter the input BAM on edit distance between read and reference (NM<3).
 To run this step, you will need to download a reference genome fasta file, which can be downloaded from the [10x Genomics website](https://www.10xgenomics.com/support/software/cell-ranger/latest/release-notes/cr-reference-release-notes#2020-a) as part of the Cellranger reference pack.
 
 ```
@@ -67,22 +67,6 @@ chmod u+x ./scancestry.sh
 
 
 # For power-users: How to run scAncestry with custom reference / individual steps
-### 1. Preprocess input data.
-
-scAncestry takes as input a scRNA-seq BAM (or CRAM) file. Prior to running scAncestry, filter the input BAM on edit distance between read and reference (NM<3).
-To run this step, you will need to download a reference genome fasta file, which can be downloaded from the [10x Genomics website](https://www.10xgenomics.com/support/software/cell-ranger/latest/release-notes/cr-reference-release-notes#2020-a) as part of the Cellranger reference pack.
-
-```
-
-# Path to Singularity image
-SIF=/path/to/scancestry_0.1.0.sif
-FASTA=/path/to/refdata-cellranger-GRCh38-2020-A/fasta/genome.fa 
-BAM=/path/to/data/SAMPLE1_chr.bam
-BAM_FILTERED=/path/to/data/SAMPLE1_chr_filtered.bam
-
-singularity exec ${SIF} samtools view -T ${FASTA} -e "[NM]<3" -C -o ${BAM_FILTERED} ${BAM}
-singularity exec ${SIF} samtools index ${BAM_FILTERED}
-```
 
 ### 2. Run CellSNPlite to call SNPs for the single-cell data.
 
