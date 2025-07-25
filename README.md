@@ -56,8 +56,8 @@ We provide a [script](https://github.com/powellgenomicslab/scancestry/blob/main/
 ```
 # Path to the location to put the output of scAncestry
 OUTDIR=/path/to/outdir/sample1
-# Number of parallel processes to use, please ensure your session has access to the number of processeors requested
-# scAncestry processes each chromosome in parallel, currenlty there is no performance benefit to using > 22 threads 
+# Number of parallel processes to use, please ensure your session has access to this many processors
+# scAncestry processes each chromosome in parallel, currently there is no performance benefit to using > 22 threads 
 THREADS=22
 
 chmod u+x ./scancestry.sh
