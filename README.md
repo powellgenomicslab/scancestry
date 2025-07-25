@@ -24,7 +24,7 @@ Due to the large size of the reference dataset, we recommend running submitting 
 ```
 chmod u+x download_ref.sh
 
-./download_ref.sh /path/to/ref_data scancestry_0.1.0.si
+./download_ref.sh /path/to/ref_data scancestry_0.1.0.sif
 
 ```
 
