@@ -39,8 +39,11 @@ To run this step, you will need to download a reference genome fasta file, which
 
 # Path to Singularity image
 SIF=/path/to/scancestry_0.1.0.sif
-FASTA=/path/to/refdata-cellranger-GRCh38-2020-A/fasta/genome.fa 
+# Path to reference Fasta
+FASTA=/path/to/refdata-cellranger-GRCh38-2020-A/fasta/genome.fa
+# Path to the input BAM file 
 BAM=/path/to/data/SAMPLE1_chr.bam
+# Path to the NM-Filtered (output) BAM file 
 BAM_FILTERED=/path/to/data/SAMPLE1_chr_filtered.bam
 
 singularity exec ${SIF} samtools view -T ${FASTA} -e "[NM]<3" -C -o ${BAM_FILTERED} ${BAM}
@@ -51,8 +54,10 @@ singularity exec ${SIF} samtools index ${BAM_FILTERED}
 We provide a [script](https://github.com/powellgenomicslab/scancestry/blob/main/scripts/scancestry.sh) to automatically run scAncestry using the provided reference data, designed to be used in conjunction with the downloader script. 
 
 ```
-
+# Path to the location to put the output of scAncestry
 OUTDIR=/path/to/outdir/sample1
+# Number of parallel processes to use, please ensure your session has access to the number of processeors requested
+# scAncestry processes each chromosome in parallel, currenlty there is no performance benefit to using > 22 threads 
 THREADS=22
 
 chmod u+x ./scancestry.sh
