@@ -23,7 +23,7 @@ Due to the large size of the reference dataset, we recommend running submitting 
 # how to run the downloader script - 1st argument is the path where to install the reference data, second argument is the scAncestry.sif
 chmod u+x download_ref.sh
 REF_DATA_DIR=/path/to/ref_data
-./download_ref.sh $REF_DATA_DIR scancestry_0.1.0.sif
+./download_ref.sh ${REF_DATA_DIR} scancestry_0.1.0.sif
 
 ```
 
