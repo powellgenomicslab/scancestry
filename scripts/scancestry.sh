@@ -4,13 +4,19 @@ REF_DATA_DIR=$2
 SIF=$3
 OUTDIR=$4
 THREADS=$5
-# parse the arguments above with help message
 
 # NOTES // future development : Might be better of refactoring this script run within singularity image, rather than running it on the host shell
 # that way, users can just download the SIF file containing the script, rather than downloading the script from the github... 
 # eg. 
 # users could just run singularity --bind <bindpaths> exec scancestry.sif /scancestry/scripts/scancestry.sh <args>
 # same goes for download script
+
+# TODOs:
+
+# [] enhance arg parsing including named arguments instead of positional
+# [] add in help message explaining usage and each argument  
+# [] enhance the file cleanup and intermediate folder cleanup?
+# [] put the final output files in more obvious 'output' directory 
 
 # BAM=/g/data/ei56/bb3762/repos/scancestry/test_data_sample7_smartseq/possorted_genome_cram.cram_nonchr_filtered.bam
 # REF_DATA_DIR=/g/data/ei56/bb3762/data/scancestry/ref_data
@@ -167,6 +173,3 @@ singularity exec \
 		--n-ind=${N_IND} \
 		--threads 22
 
-# TODO: 
-# [] enhance the file cleanup and intermediate folder cleanup?
-# [] put the final output files in more obvious 'output' directory 

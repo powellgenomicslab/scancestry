@@ -86,7 +86,7 @@ sed -i "s|/path/to/ref_data/|${ref_data_dir}/|g" "${vcf_csv_glimpse}"
 sed -i "s|/path/to/ref_data/|${ref_data_dir}/|g" "${glimpse_chunks_csv}"
 
 # re-index the glimpse vcf files 
-# I noticed transferring the index to a new file system can change the file creation date, causing an error in glimpse, so we re-index here to ensure index are not older than the vcf files
+# I noticed transferring the index to a new file system can change the file creation date, (even though they have the same checksum) causing an error in glimpse, so we re-index here to ensure index are not older than the vcf files
 echo "Re-indexing GLIMPSE VCF files..."
 for vcf in "${ref_data_dir}"/ref_vcfs_glimpse/*.vcf.gz; do
     singularity exec \
@@ -95,3 +95,5 @@ for vcf in "${ref_data_dir}"/ref_vcfs_glimpse/*.vcf.gz; do
         tabix -p vcf -f "${vcf}" 
 done
 echo "Re-indexing GLIMPSE VCF files complete."
+
+# TODO: maybe create all the index files here to reduce # files downloaded 
