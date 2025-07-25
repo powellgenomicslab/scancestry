@@ -52,7 +52,7 @@ singularity exec ${SIF} samtools index ${BAM_FILTERED}
 
 ### 2. Run full scAncestry pipeline with the provided reference data
 We provide a [script](https://github.com/powellgenomicslab/scancestry/blob/main/scripts/scancestry.sh) to automatically run scAncestry using the provided reference data, designed to be used in conjunction with the downloader script. 
-We recommend running this with 22 cores with at least 4GB of memory per core. 
+We recommend running this with 22 cores with at least 4GB of memory per core for optimal performance. 
 
 ```
 # Path to the location to put the output of scAncestry
