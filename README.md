@@ -17,7 +17,7 @@ singularity pull scancestry_0.1.0.sif docker://blakebowen/scancestry:0.1.0
 # Reference dataset
 
 A prepared reference dataset made from publicly available data (HGDP + 1000 Genomes, hg38 assembly) can be downloaded [here](https://drive.google.com/drive/folders/1I2w7bqsPyPioAHf1S_fen6INXHJVtHlJ), or by running this [downloader script](https://github.com/powellgenomicslab/scancestry/blob/main/scripts/download_ref.sh) to automatically download and configure the reference dataset. 
-Due to the large size of the reference dataset, we recommend running submitting this as a job to the cluster. If the files were not completely downloaded and you get an error, please try running the script after a few minutes, and it should continue from where it left off.
+Due to the large size of the reference dataset, we recommend submitting this as a job to the cluster. If the files were not completely downloaded and you get an error, please try running the script after a few minutes, and it should continue from where it left off.
 
 ```
 # how to run the downloader script - 1st argument is the path where to install the reference data, second argument is the scAncestry.sif
@@ -52,6 +52,7 @@ singularity exec ${SIF} samtools index ${BAM_FILTERED}
 
 ### 2. Run full scAncestry pipeline with the provided reference data
 We provide a [script](https://github.com/powellgenomicslab/scancestry/blob/main/scripts/scancestry.sh) to automatically run scAncestry using the provided reference data, designed to be used in conjunction with the downloader script. 
+We recommend running this with 22 cores with at least 4GB of memory per core. 
 
 ```
 # Path to the location to put the output of scAncestry
