@@ -1,5 +1,9 @@
 ref_data_dir=$1
-sif=$2
+parallel=${2:-4}
+gdrive="${3:-gdrive}"
+
+
+
 
 # this script downloads the reference data for scAncestry, from google drive to the specified directory, and modifies the paths within the vcf_csv files to point to the new location
 
@@ -7,6 +11,11 @@ if [ -z "${ref_data_dir}" ]; then
     echo "Error: No path provided"
     echo "Usage: $0 <reference_data_directory>"
     # exit 1
+else
+    echo "Provided variables:"
+    echo "1 (output directory): ${ref_data_dir}"
+    echo "2 (number of parallel files): ${parallel}"
+    echo "3 (gdrive remote name): ${gdrive}"
 fi
 
 echo "Downloading reference data to: ${ref_data_dir} ..."
@@ -28,30 +37,19 @@ fi
 # Download files with gdown
 # ----------------------------------------------------------------
 
-# Ref data folder
-drive_folder=https://drive.google.com/drive/folders/1DRB8jWNDEeIVJCs4OpDplmFhm5WVEVG_?usp=drive_link # parent folder
-# drive_folder="https://drive.google.com/drive/folders/1VQFusYALB8B65tCc71xu5L818L3xv5Tv?usp=drive_link" # cellsnplite chr vcf files
-
 # error if gdown not installed
-if ! command -v gdown &> /dev/null; then
-    echo "ERROR: gdown could not be found, please add it to your path or install it using 'pip install gdown'"
+if ! command -v rclone &> /dev/null; then
+    echo "ERROR: rclone could not be found, please add it to your path or install it following instructions here: https://rclone.org/install/ or in a conda environment with 'conda install rclone'"
     exit 1
 fi
 
 # gdown command to download the folder
 # use gdown because it doesn't need to be configured or set up, can be installed easily with pip install, and only requires the google drive download link 
-echo "Downloading reference data using gdown..."
-download_command="gdown --folder -O "${ref_data_dir}" --continue --remaining-ok  $drive_folder" 
-echo $download_command
-eval $download_command
-# echo "Waiting ..."
-# sleep 500 # wait to avoid rate limiting
-# echo "Re-running gdown to ensure all files were downloaded (run #2)" 
-# eval $download_command # need to re-run sometimes to ensure all of the files are downloaded gdown is a bit unreliable for this many files 
-# echo "Waiting ..."
-# sleep 500
-# echo "Re-running gdown to ensure all files were downloaded (run #3)" 
-# eval $download_command
+echo "Downloading reference data using rclone copy..."
+
+rclone copy --progress --transfers ${parallel} --checksum --drive-root-folder-id 1DRB8jWNDEeIVJCs4OpDplmFhm5WVEVG_ ${gdrive}: ${ref_data_dir}
+
+ 
 
 # Set up the paths within the vcf_csv files to point to the correct location using absolute paths
 vcf_csv_cellsnplite_chr="${ref_data_dir}"/chr_vcf_locations_cellsnplite_chr.csv
@@ -64,13 +62,15 @@ glimpse_chunks_csv="${ref_data_dir}"/glimpse_chunks.csv
 cd ${ref_data_dir}
 
 echo "Validating checksums for downloaded files..."
-md5sum -c checksums.md5 
+md5sum -c checksums.md5 > ${ref_data_dir}/md5_check_results.txt
 
-# # exit if any of the checksums fail
-# if [ $? -ne 0 ]; then
-#     echo "ERROR: One or more files failed the checksum validation. You may need to re-run the script to resume an incomplete download."
-#     exit 1
-# fi
+if [[ $(grep "FAILED" ${ref_data_dir}/md5_check_results.txt | wc -l) -gt 0 ]]
+then
+    echo "The following files failed md5checksums"
+    exit 1
+fi
+
+
 
 # ----------------------------------------------------------------
 # Configure the reference data
@@ -87,13 +87,15 @@ sed -i "s|/path/to/ref_data/|${ref_data_dir}/|g" "${glimpse_chunks_csv}"
 
 # re-index the glimpse vcf files 
 # I noticed transferring the index to a new file system can change the file creation date, (even though they have the same checksum) causing an error in glimpse, so we re-index here to ensure index are not older than the vcf files
-echo "Re-indexing GLIMPSE VCF files..."
-for vcf in "${ref_data_dir}"/ref_vcfs_glimpse/*.vcf.gz; do
-    singularity exec \
-        --bind "${ref_data_dir}" \
-        "${sif}" \
-        tabix -p vcf -f "${vcf}" 
+# I don't think this happens anymore with rclone but good to protect against this possiblity
+# re-indexing is long and I don't think necessary, can just touch files to make sure newer than the vcf files
+# echo "Re-indexing GLIMPSE VCF files..."
+echo "Touch GLIMPSE VCF index files..."
+
+for tbi in "${ref_data_dir}"/ref_vcfs_glimpse/*.vcf.gz.tbi; do
+    touch $tbi
 done
-echo "Re-indexing GLIMPSE VCF files complete."
+
+echo "Touch GLIMPSE VCF index files complete."
 
 # TODO: maybe create all the index files here to reduce # files downloaded 
