@@ -27,7 +27,7 @@ Dependencies:
 
 Install the singularity image:
 ```
-singularity pull scancestry_0.1.0.sif docker://blakebowen/scancestry:0.1.0
+singularity pull scancestry_0.1.0.sif docker://drneavin/scancestry
 ```
 
 If you do not have access or the ability to use [singularity](https://docs.sylabs.io/guides/3.5/user-guide/introduction.html), please open an issue or contact us and we will do our best to assist with a solution.
