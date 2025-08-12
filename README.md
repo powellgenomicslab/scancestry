@@ -82,7 +82,9 @@ We have provided the bam file that can be used to test the pipeline. This is ~XG
 You can download this bam file with:
 
 ```
-wget 
+wget https://www.dropbox.com/scl/fi/k05nyf4sxssa2y620twhz/possorted_genome_cram.cram?rlkey=gsj8ohngn638skm80oasck6k3&st=pqjb8pql&dl=1 -O possorted_genome_cram.cram
+wget https://www.dropbox.com/scl/fi/vdi1yvhavf1va5dcqtkvg/possorted_genome_cram.cram.crai?rlkey=ozu0z81ss3zse9womo2uexsu9&st=aakrfuon&dl=1 -O possorted_genome_cram.cram.crai
+
 ```
 
 
@@ -125,6 +127,7 @@ Note that the output directory is a sample. If you are running multiple samples,
 ```
 # Path to the location to put the output of scAncestry
 OUTDIR=/path/to/outdir/sample1
+REF_DATA_DIR=/path/to/ref_data
 
 # Path to Singularity image
 SIF=/path/to/scancestry_0.1.0.sif
@@ -133,8 +136,9 @@ SIF=/path/to/scancestry_0.1.0.sif
 # scAncestry processes each chromosome in parallel, currently there is no performance benefit to using > 22 threads 
 THREADS=22
 
-chmod u+x ./scancestry.sh
-./scancestry.sh ${BAM_FILTERED} ${REF_DATA_DIR} ${SIF} ${OUTDIR} ${THREADS}
+BAM_FILTERED=/path/to/data/SAMPLE1_chr_filtered.bam
+
+singularity exec --bind ${BIND} ${SIF} /scancestry/scripts/scancestry.sh ${BAM_FILTERED} ${REF_DATA_DIR} ${SIF} ${OUTDIR} ${THREADS}
 
 ```
 
