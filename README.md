@@ -138,7 +138,7 @@ THREADS=22
 
 BAM_FILTERED=/path/to/data/SAMPLE1_chr_filtered.bam
 
-singularity exec --bind ${BIND} ${SIF} /scancestry/scripts/scancestry.sh ${BAM_FILTERED} ${REF_DATA_DIR} ${SIF} ${OUTDIR} ${THREADS}
+singularity exec --bind ${BIND} ${SIF} /scancestry/scripts/scancestry.sh ${BAM_FILTERED} ${REF_DATA_DIR} ${OUTDIR} ${THREADS}
 
 ```
 
