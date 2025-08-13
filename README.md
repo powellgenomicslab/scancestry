@@ -91,7 +91,7 @@ wget https://www.dropbox.com/scl/fi/vdi1yvhavf1va5dcqtkvg/possorted_genome_cram.
 # Quick-start guide
 This quick-start guide shows how to run scAncestry with the provided reference dataset, obtained by running the downloader script above.
 
-*** NOTE: scAncestry provides files assuming your data is aligned to hg38. If your data is not alligned to hg38, please realign to the hg38. ***
+***NOTE: scAncestry provides files assuming your data is aligned to hg38. If your data is not alligned to hg38, please realign to the hg38.***
 
 ### 1. Preprocess input data.
 
@@ -141,6 +141,56 @@ BAM_FILTERED=/path/to/data/SAMPLE1_chr_filtered.bam
 singularity exec --bind ${BIND} ${SIF} /scancestry/scripts/scancestry.sh ${BAM_FILTERED} ${REF_DATA_DIR} ${OUTDIR} ${THREADS}
 
 ```
+
+### Results
+
+There will be multiple intermediary files after running this pipeline but the files that have the important results are:
+- `$OUTDIR/admix/fastNGSadmix/continental_admixture_no_mideast.qopt`: admixture results
+- `$OUTDIR/admix/fastNGSadmix/admix_plot.png`: visualisation of the admixture for this donor
+- `$OUTDIR/pca/trace/superpop_pc10.ProPC.coord`: genetic principal component results
+- `$OUTDIR/pca/trace/pca_plot.png`: visualisation of genetic principal component 
+
+Here are the files and figures you will get if you used the test cram file. The figures are relatively self-explanatory:
+**Left**: genetic principal components of your sample relative to the 1000G and HGDP reference datase
+**Right**: proportion of genome attributed to different genetic ancestral regions based on the reference
+
+<p align="left">
+  <img src="https://github.com/user-attachments/assets/ce572363-b5cd-4291-856e-409ff859b706" alt="pca_plot" width="60%">
+&nbsp; &nbsp; &nbsp; &nbsp;
+  <img src="https://github.com/user-attachments/assets/19e22033-f93e-4f85-b90d-7f38288c6aca" alt="admixture_plot" width="25%">
+</p>
+
+Here's an explanation of the files with the results for the admixture and genetic principal components:
+
+`$OUTDIR/admix/fastNGSadmix/continental_admixture_no_mideast.qopt`
+
+- Space-separated file that contains the proportion of this samples genome that can be attributed to different ancestral regions
+  
+```
+African East_Asian European Indigenous_American Oceanian South_Asian 
+0.0000 0.0000 0.0022 0.0000 0.0000 0.9978
+```
+
+`$OUTDIR/pca/trace/superpop_pc10.ProPC.coord`
+
+- Tab-separated file that contains the principal coponent estimates for this sample
+  
+```
+popID   indivID L       K       t       Z       PC1     PC2     PC3     PC4     PC5     PC6     PC7     PC8     PC9     PC10
+Sample_0        Sample_0        52315   10      0.984602        15.7824 112.185 -25.3542        53.5099 131.52  8.60789 -2.44529     -2.32624        -3.495  -0.774521       -1.31865
+```
+
+- **popID**: will always be Sample_0 in the outputs from this pipeline; can be ignored
+- **indivID**: will always be Sample_0 in the outputs from this pipeline; can be ignored
+- **L**: the number of variants that were used for PC projection. We have found that < 20,000 variants leads to poor estimates
+- **t**: Procrustes similarity score indicating how well the projected data aligned to the reference PC space; values closer to 1 indicate better alignment
+- **Z**: Reflects if the individual's genetic ancestry is represented in the reference PC map; large Z indicates the samples genetic ancestry might not  be represented in the reference dataset
+- **PC1 to PC10**: The estimate of the samples location across 10 PCs
+
+
+In the future, we hope to implement a script that will combine results from multiple samples into one figure each for admixture and PCs. In the meantime, please let us know if you would like some assistance doing this manually.
+
+
 
 
 # For power-users: How to run scAncestry with custom reference / individual steps
