@@ -33,6 +33,10 @@ if [ ! -d ${REF_DATA_DIR} ]; then
     echo "Error: Reference data directory not found at ${REF_DATA_DIR}"
     exit 1
 fi
+if [ ! -f ${SIF} ]; then
+    echo "Error: Singularity image not found at ${SIF}"
+    exit 1
+fi
 
 
 
@@ -45,6 +49,7 @@ REF_COORD=${REF_DATA_DIR}/gnomad.genomes.v3.1.2.hgdp_tgp.miss0.01.maf0.01.pruned
 REF_GENO=${REF_DATA_DIR}/gnomad.genomes.v3.1.2.hgdp_tgp.miss0.01.maf0.01.geno
 REF_FREQ=${REF_DATA_DIR}/gnomad.genomes.v3.1.2.hgdp_tgp.phased_rare_snps.ancestry.miss0.05_updated_ids_updated_freqs_af01.frq
 N_IND=${REF_DATA_DIR}/gnomad.genomes.v3.1.2.hgdp_tgp.phased_rare_snps.ancestry.miss0.05_updated_ids.nInd
+SAMPLE_NAME=`basename ${OUTDIR}`
 
 # check that the above files exist
 
@@ -146,3 +151,21 @@ python /scancestry/scripts/05_estimate_admixture.py \
 		--ref-freq=${REF_FREQ} \
 		--n-ind=${N_IND} \
 		--threads 22
+
+
+# 6. Plot PCA
+
+Rscript /scancestry/scripts/06_plot_pca.R \
+		--sample-coord ${PCA_OUTDIR}/trace/superpop_pc10.ProPC.coord \
+		--sample-name ${SAMPLE_NAME} \
+		--ref-coord ${REF_COORD} \
+		--ref-metadata-path ${REF_DATA_DIR}/ref_ancestries_dt.csv \
+		--output ${PCA_OUTDIR}/trace/pca_plot.png
+
+
+# 7. Plot Admix 
+
+Rscript /scancestry/scripts/07_plot_admixture.R \
+		--sample-admix-path ${ADMIX_OUTDIR}/fastNGSadmix/continental_admixture_no_mideast.qopt \
+		--sample-name ${SAMPLE_NAME} \
+		--output ${ADMIX_OUTDIR}/fastNGSadmix/admix_plot.png
