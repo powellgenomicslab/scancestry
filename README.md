@@ -32,6 +32,9 @@ singularity pull scancestry_0.1.0.sif docker://drneavin/scancestry
 
 If you do not have access or the ability to use [singularity](https://docs.sylabs.io/guides/3.5/user-guide/introduction.html), please open an issue or contact us and we will do our best to assist with a solution.
 
+## Notes on singularity
+Singularity is similar to docker but is available on most HPCs. Singularity by default only mounts the directory where you are running the command from which means any files that are in other directories not within that directory won't be available unless you tell it which additional directories to *bind*. For all the singularity commands below we define a directory to bind so that it mounts that directory. Please make sure this directory is upstream of all your files that singularity may need to access. You can also  bind multiple directories if necessary.
+
 # Reference dataset
 
 scAncestry estimates genetic ancestry using a reference from publicly available data (HGDP + 1000 Genomes) which we've made available in this [Google Drive folder](https://drive.google.com/drive/folders/1I2w7bqsPyPioAHf1S_fen6INXHJVtHlJ). We've provided a [downloader script](https://github.com/powellgenomicslab/scancestry/blob/main/scripts/download_ref.sh) to automatically download and configure the reference dataset. 
@@ -60,31 +63,29 @@ The download script will download the files to a directory you indicate, check f
 
 The script takes in four positional arguments:
 1. The directory you want the files downloaded to
-2. Complete path to your scancestry singularity image
-3. The number of files you want to download in parallel (default: 4)
-4. The name of your rclone Google Drive (default: gdrive)
+2. The number of files you want to download in parallel (default: 4)
+3. The name of your rclone Google Drive (default: gdrive)
 
 ```
-## First let's make sure the script is executable
-chmod u+x download_ref.sh
-
 ## Set up file and directory variables
-REF_DATA_DIR=/path/to/ref_data
-SIF=/path/to/scancestry_0.1.0.sif
+REF_DATA_DIR=/path/to/ref_data ## path to the directory where you downloaded and configured the reference
+SIF=/path/to/scancestry_0.1.0.sif ## path to the downloaded singularity image
+BIND=/path ## top directory to bind that has all files below it
+
+RCLONE=`which rclone`
 
 ## Run the script
-./download_ref.sh ${REF_DATA_DIR} ${SIF} 4 gdrive
+singularity exec --bind ${BIND} --bind $RCLONE:/usr/bin/rclone $DIR/scancestry_0.2.0.sif /scancestry/scripts/download_ref.sh $DIR/scancestry 16 gdrive_personal
 ```
 
 ## Test dataset
-We have provided the bam file that can be used to test the pipeline. This is ~XGb so please make sure you have ample space before downloading.
+We have provided the bam file that can be used to test the pipeline. This is ~1Gb.
 
 You can download this bam file with:
 
 ```
 wget https://www.dropbox.com/scl/fi/k05nyf4sxssa2y620twhz/possorted_genome_cram.cram?rlkey=gsj8ohngn638skm80oasck6k3&st=pqjb8pql&dl=1 -O possorted_genome_cram.cram
 wget https://www.dropbox.com/scl/fi/vdi1yvhavf1va5dcqtkvg/possorted_genome_cram.cram.crai?rlkey=ozu0z81ss3zse9womo2uexsu9&st=aakrfuon&dl=1 -O possorted_genome_cram.cram.crai
-
 ```
 
 
@@ -119,7 +120,7 @@ singularity exec --bind ${BIND} ${SIF} samtools index ${BAM_FILTERED}
 ```
 
 ### 2. Run full scAncestry pipeline with the provided reference data
-We provide a [script](https://github.com/powellgenomicslab/scancestry/blob/main/scripts/scancestry.sh) to automatically run scAncestry using the provided reference data, designed to be used in conjunction with the downloader script. 
+We provide a [script](https://github.com/powellgenomicslab/scancestry/blob/main/scripts/scancestry.sh) (built into the singularity image) to automatically run scAncestry using the provided reference data, designed to be used in conjunction with the downloader script. 
 We recommend running this with 22 cores with at least 4GB of memory per core for optimal performance. 
 
 Note that the output directory is a sample. If you are running multiple samples, you will need to submit this script for each sample separately. The output files will be the same for each sample so you should save each sample to a **different folder**.
