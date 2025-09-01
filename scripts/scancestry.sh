@@ -1,9 +1,8 @@
 # arguments
 BAM=$1
 REF_DATA_DIR=$2
-SIF=$3
-OUTDIR=$4
-THREADS=$5
+OUTDIR=$3
+THREADS=$4
 
 # NOTES // future development : Might be better of refactoring this script run within singularity image, rather than running it on the host shell
 # that way, users can just download the SIF file containing the script, rather than downloading the script from the github... 
@@ -17,17 +16,17 @@ THREADS=$5
 # [] add in help message explaining usage and each argument  
 # [] enhance the file cleanup and intermediate folder cleanup?
 # [] put the final output files in more obvious 'output' directory 
-
-# BAM=/g/data/ei56/bb3762/repos/scancestry/test_data_sample7_smartseq/possorted_genome_cram.cram_nonchr_filtered.bam
-# REF_DATA_DIR=/g/data/ei56/bb3762/data/scancestry/ref_data
-# SIF=/g/data/ei56/bb3762/repos/scancestry/scancestry_0.1.0.sif
-# OUTDIR=/g/data/ei56/bb3762/data/scancestry/output/test_data_sample7_smartseq
-# THREADS=22
+# [] add checking for correct running between each command
+# [] add restart from middle if intermediary files present
 
 mkdir -p ${OUTDIR}
 
 if [ ! -f ${BAM} ]; then
     echo "Error: BAM file not found at ${BAM}"
+    exit 1
+fi
+if [ ! -f ${BAM}.crai ] && [ ! -f ${BAM}.bai ]; then
+    echo "Error: BAM index file not found at ${BAM}.bai"
     exit 1
 fi
 if [ ! -d ${REF_DATA_DIR} ]; then
@@ -39,10 +38,7 @@ if [ ! -f ${SIF} ]; then
     exit 1
 fi
 
-# Use input to determine singularity --bind directories 
-SINGULARITY_BIND_PATHS="$(dirname ${BAM})","${REF_DATA_DIR}","${OUTDIR}"
 
-# Construct paths of input files ----
 
 # reference data paths
 
@@ -53,6 +49,7 @@ REF_COORD=${REF_DATA_DIR}/gnomad.genomes.v3.1.2.hgdp_tgp.miss0.01.maf0.01.pruned
 REF_GENO=${REF_DATA_DIR}/gnomad.genomes.v3.1.2.hgdp_tgp.miss0.01.maf0.01.geno
 REF_FREQ=${REF_DATA_DIR}/gnomad.genomes.v3.1.2.hgdp_tgp.phased_rare_snps.ancestry.miss0.05_updated_ids_updated_freqs_af01.frq
 N_IND=${REF_DATA_DIR}/gnomad.genomes.v3.1.2.hgdp_tgp.phased_rare_snps.ancestry.miss0.05_updated_ids.nInd
+SAMPLE_NAME=`basename ${OUTDIR}`
 
 # check that the above files exist
 
@@ -86,10 +83,7 @@ if [ ! -f ${N_IND} ]; then
 fi
 
 # chose correct cellsnp reference based on BAM file notation style 
-if $(singularity exec \
-    --bind ${SINGULARITY_BIND_PATHS} \
-    ${SIF} \
-    samtools view ${BAM} | head -n 1 | awk '{print $3}' | grep -q 'chr')
+if $(samtools view ${BAM} | head -n 1 | awk '{print $3}' | grep -q 'chr')
 then
     echo "BAM file is using UCSC (chr) notation"
     VCF_CSV="${REF_DATA_DIR}/chr_vcf_locations_cellsnplite_chr.csv"
@@ -116,10 +110,7 @@ ADMIX_OUTDIR=${OUTDIR}/admix
 
 # 1. Call SNPs
 
-singularity exec \
-    --bind ${SINGULARITY_BIND_PATHS} \
-    ${SIF} \
-    python /scancestry/scripts/01_call_snp.py \
+python /scancestry/scripts/01_call_snp.py \
         --bam=${BAM} \
         --vcf-csv=${VCF_CSV} \
         --outdir=${CELLSNP_OUTDIR} \
@@ -127,10 +118,7 @@ singularity exec \
 
 # 2. Phase
 
-singularity exec \
-    --bind ${SINGULARITY_BIND_PATHS} \
-    ${SIF} \
-    python /scancestry/scripts/02_phasing.py \
+python /scancestry/scripts/02_phasing.py \
         --vcf-csv=${VCF_CSV_GLIMPSE} \
         --input-snps=${CELLSNP_OUTDIR} \
         --outdir=${GLIMPSE_OUTDIR} \
@@ -140,10 +128,7 @@ singularity exec \
 
 # 3. Prune
 
-singularity exec \
-    --bind ${SINGULARITY_BIND_PATHS} \
-	${SIF} \
-	python /scancestry/scripts/03_pruning.py \
+python /scancestry/scripts/03_pruning.py \
 		--vcf-csv=${VCF_CSV_GLIMPSE} \
 		--phased-vcf-dir=${GLIMPSE_OUTDIR} \
 		--outdir=${PRUNING_OUTDIR} \
@@ -151,10 +136,7 @@ singularity exec \
 
 # 4. PCA
 
-singularity exec \
-    --bind ${SINGULARITY_BIND_PATHS} \
-    ${SIF} \
-        python /scancestry/scripts/04_genotype_pca.py \
+python /scancestry/scripts/04_genotype_pca.py \
         --pruned-vcf=${PRUNING_OUTDIR} \
         --outdir=${PCA_OUTDIR} \
         --ref-coord=${REF_COORD} \
@@ -163,13 +145,27 @@ singularity exec \
 
 # 5. Admix 
 
-singularity exec \
-    --bind ${SINGULARITY_BIND_PATHS} \
-	${SIF} \
-	python /scancestry/scripts/05_estimate_admixture.py \
+python /scancestry/scripts/05_estimate_admixture.py \
 		--pruned-vcf=${PRUNING_OUTDIR} \
 		--outdir=${ADMIX_OUTDIR} \
 		--ref-freq=${REF_FREQ} \
 		--n-ind=${N_IND} \
 		--threads 22
 
+
+# 6. Plot PCA
+
+Rscript /scancestry/scripts/06_plot_pca.R \
+		--sample-coord ${PCA_OUTDIR}/trace/superpop_pc10.ProPC.coord \
+		--sample-name ${SAMPLE_NAME} \
+		--ref-coord ${REF_COORD} \
+		--ref-metadata-path ${REF_DATA_DIR}/ref_ancestries_dt.csv \
+		--output ${PCA_OUTDIR}/trace/pca_plot.png
+
+
+# 7. Plot Admix 
+
+Rscript /scancestry/scripts/07_plot_admixture.R \
+		--sample-admix-path ${ADMIX_OUTDIR}/fastNGSadmix/continental_admixture_no_mideast.qopt \
+		--sample-name ${SAMPLE_NAME} \
+		--output ${ADMIX_OUTDIR}/fastNGSadmix/admix_plot.png
