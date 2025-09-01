@@ -67,6 +67,8 @@ chmod u+x ./scancestry.sh
 ```
 
 
+
+
 # For power-users: How to run scAncestry with custom reference / individual steps
 
 ### 2. Run CellSNPlite to call SNPs for the single-cell data.
