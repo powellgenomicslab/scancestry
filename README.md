@@ -116,7 +116,7 @@ BAM=/path/to/data/SAMPLE1_chr.bam
 BAM_FILTERED=/path/to/data/SAMPLE1_chr_filtered.bam
 
 # recommended preprocessing: filter the input BAM file based on NM (edit distance between read and reference) < 3 
-singularity exec --bind ${BIND} ${SIF} samtools view -T ${FASTA} -e "[NM]<3" -C -o ${BAM_FILTERED} ${BAM}
+singularity exec --bind ${BIND} ${SIF} samtools view -T ${FASTA} -e "[NM]<3" -b -o ${BAM_FILTERED} ${BAM}
 singularity exec --bind ${BIND} ${SIF} samtools index ${BAM_FILTERED}
 ```
 
