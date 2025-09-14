@@ -92,7 +92,7 @@ wget "https://www.dropbox.com/scl/fi/vdi1yvhavf1va5dcqtkvg/possorted_genome_cram
 # Quick-start guide
 This quick-start guide shows how to run scAncestry with the provided reference dataset, obtained by running the downloader script above.
 
-***NOTE: scAncestry provides files assuming your data is aligned to hg38. If your data is not alligned to hg38, please realign to the hg38 reference genome.***
+***NOTE: scAncestry provides files assuming your data is aligned to hg38. If your data is not aligned to hg38, please realign to the hg38 reference genome.***
 
 ### 1. Preprocess input data.
 
