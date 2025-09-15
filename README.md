@@ -67,15 +67,15 @@ The script takes in three positional arguments:
 3. The name of your rclone Google Drive (default: gdrive)
 
 ```
-## Set up file and directory variables
-REF_DATA_DIR=/path/to/ref_data ## path to the directory where you downloaded and configured the reference
-SIF=/path/to/scancestry_0.2.0.sif ## path to the downloaded singularity image
-BIND=/path ## top directory to bind that has all files below it
+# Set up file and directory variables
+REF_DATA_DIR=/path/to/ref_data # path to the directory where you downloaded and configured the reference
+SIF=/path/to/scancestry_0.2.0.sif # path to the downloaded singularity image
+BIND=/path # top directory to bind that has all files below it
 
 RCLONE=`which rclone`
 
 ## Run the script
-singularity exec --bind ${BIND} --bind $RCLONE:/usr/bin/rclone $DIR/scancestry_0.2.0.sif /scancestry/scripts/download_ref.sh $DIR/scancestry 16 gdrive_personal
+singularity exec --bind "${BIND}" --bind $RCLONE:/usr/bin/rclone "${SIF}" /scancestry/scripts/download_ref.sh "${REF_DATA_DIR}" 16 gdrive_personal
 ```
 
 ## Test dataset
@@ -84,8 +84,12 @@ We have provided a cram file that can be used to test the pipeline. This is ~1Gb
 You can download this cram file with:
 
 ```
-wget "https://www.dropbox.com/scl/fi/k05nyf4sxssa2y620twhz/possorted_genome_cram.cram?rlkey=gsj8ohngn638skm80oasck6k3&st=pqjb8pql&dl=1" -O possorted_genome_cram.cram
-wget "https://www.dropbox.com/scl/fi/vdi1yvhavf1va5dcqtkvg/possorted_genome_cram.cram.crai?rlkey=ozu0z81ss3zse9womo2uexsu9&st=aakrfuon&dl=1" -O possorted_genome_cram.cram.crai
+INPUT_DATA_DIR=/path/to/data/
+
+wget "https://www.dropbox.com/scl/fi/k05nyf4sxssa2y620twhz/possorted_genome_cram.cram?rlkey=gsj8ohngn638skm80oasck6k3&st=pqjb8pql&dl=1" -O "${INPUT_DATA_DIR}/possorted_genome_cram.cram"
+wget "https://www.dropbox.com/scl/fi/vdi1yvhavf1va5dcqtkvg/possorted_genome_cram.cram.crai?rlkey=ozu0z81ss3zse9womo2uexsu9&st=aakrfuon&dl=1" -O "${INPUT_DATA_DIR}/possorted_genome_cram.cram.crai"
+
+
 ```
 
 
@@ -109,14 +113,15 @@ BIND=/path
 # Path to reference Fasta
 FASTA=/path/to/refdata-cellranger-GRCh38-2020-A/fasta/genome.fa
 
-# Path to the input BAM file 
-BAM=/path/to/data/SAMPLE1_chr.bam
+# Path to the input CRAM or BAM file
+INPUT_DATA_DIR=/path/to/data/
+CRAM="${INPUT_DATA_DIR}/possorted_genome_cram.cram"
 
 # Path to the NM-Filtered (output) BAM file 
-BAM_FILTERED=/path/to/data/SAMPLE1_chr_filtered.bam
+BAM_FILTERED="${INPUT_DATA_DIR}/SAMPLE1_chr_filtered.bam"
 
-# recommended preprocessing: filter the input BAM file based on NM (edit distance between read and reference) < 3 
-singularity exec --bind ${BIND} ${SIF} samtools view -T ${FASTA} -e "[NM]<3" -b -o ${BAM_FILTERED} ${BAM}
+# Recommended preprocessing: filter the input BAM file based on NM (edit distance between read and reference) < 3 
+singularity exec --bind ${BIND} ${SIF} samtools view -T ${FASTA} -e "[NM]<3" -b -o ${BAM_FILTERED} ${CRAM}
 singularity exec --bind ${BIND} ${SIF} samtools index ${BAM_FILTERED}
 ```
 
