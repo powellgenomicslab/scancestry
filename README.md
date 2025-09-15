@@ -370,18 +370,4 @@ singularity exec \
 
 ```
 
-# Output 
-
-The tool can be used to generate principal components describing an individual's ancestral population(s), and estimate their admixture percentages. 
-
-
-<p align="left">
-  <img src="images/pca_plot.png" alt="pca_plot" width="60%">
-&nbsp; &nbsp; &nbsp; &nbsp;
-  <img src="images/admix_plot.png" alt="admixture_plot" width="30%">
-</p>
-
-
-
-
 
