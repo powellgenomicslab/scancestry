@@ -47,7 +47,7 @@ Dependencies:
 
 ## Rclone 
 
-To download the data with rclone you will need to configure a remote that is connected to Google Drive. ***This can be any Google Drive account***. If you already have a Google Drive remote configured with rclone, you can use that. Instructions for configuring a Google Drive can be found on the [rclone website](https://rclone.org/drive/). 
+To download the data with rclone you will need to configure a remote that is connected to Google Drive. ***This can be any Google Drive account***. If you already have a Google Drive remote configured with rclone, you can use that. Instructions for configuring a Google Drive remote can be found on the [rclone website](https://rclone.org/drive/). 
 
 Please note that if you're on an HPC without access to a web browser you should answer "n" when asked:
 
@@ -59,7 +59,7 @@ Use web browser to automatically authenticate rclone with remote?
 
 ## Download script
 
-The download script will download the files to a directory you indicate, check file md5sums to ensure file integrity and configure files based on paths on your system.
+The download script will download the reference files to a directory you specify, check file md5sums to ensure file integrity and configure files based on paths on your system.
 
 The script takes in three positional arguments:
 1. The directory you want the files downloaded to
@@ -90,14 +90,14 @@ wget "https://www.dropbox.com/scl/fi/vdi1yvhavf1va5dcqtkvg/possorted_genome_cram
 
 
 # Quick-start guide
-This quick-start guide shows how to run scAncestry with the provided reference dataset, obtained by running the downloader script above.
+This quick-start guide shows how to run the scAncestry automated workflow, intended to be run with the provided reference dataset, which can be obtained by running the downloader script above.
 
 ***NOTE: scAncestry provides files assuming your data is aligned to hg38. If your data is not aligned to hg38, please realign to the hg38 reference genome.***
 
 ### 1. Preprocess input data.
 
-scAncestry takes as input a scRNA-seq BAM (or CRAM) file. Prior to running scAncestry, we strongly recommend to filter the input BAM on edit distance between read and reference (NM<3).
-To run this step, you will need a reference genome fasta file. It's easiest if you use the fasta file that was used for data alignment (eg for cellranger or STARsolo). If you don't have access to that file, you can download from the [10x Genomics website](https://www.10xgenomics.com/support/software/cell-ranger/latest/release-notes/cr-reference-release-notes#2020-a), [UCSC]() or [Ensemble](). Please remember that the chromosome encoding (chr1 vs 1) will need to match between your fasta and your bam files.
+scAncestry takes as input a scRNA-seq BAM (or CRAM) file for one sample. Prior to running scAncestry, we strongly recommend to filter the input BAM/CRAM on edit distance between read and reference (NM<3).
+To run this step, you will need a reference genome fasta file. It's easiest if you use the fasta file that was used for data alignment (eg. for cellranger or STARsolo). If you don't have access to that file, you can download from the [10x Genomics website](https://www.10xgenomics.com/support/software/cell-ranger/latest/release-notes/cr-reference-release-notes#2020-a), [UCSC]() or [Ensemble](). Please remember that the chromosome encoding (chr1 vs 1) will need to match between your fasta and your bam files.
 
 ```
 # Path to Singularity image
@@ -124,7 +124,7 @@ singularity exec --bind "${BIND}" "${SIF}" samtools index "${BAM_FILTERED}"
 We provide a [script](https://github.com/powellgenomicslab/scancestry/blob/main/scripts/scancestry.sh) (built into the singularity image) to automatically run scAncestry using the provided reference data, designed to be used in conjunction with the downloader script. 
 We recommend running this with 22 cores with at least 4GB of memory per core for optimal performance. 
 
-Note that the output directory is a sample. If you are running multiple samples, you will need to submit this script for each sample separately. The output files will be the same for each sample so you should save each sample to a **different folder**.
+Note that the output directory should be different for each input sample/BAM. If you are running multiple samples, you will need to submit this script for each sample separately. The output files will be the same for each sample so you should save each sample to a **different folder**.
 
 ```
 # Path to the location to put the output of scAncestry
@@ -150,7 +150,7 @@ There will be multiple intermediary files after running this pipeline but the fi
 - `$OUTDIR/admix/fastNGSadmix/continental_admixture_no_mideast.qopt`: admixture results
 - `$OUTDIR/admix/fastNGSadmix/admix_plot.png`: visualisation of the admixture for this donor
 - `$OUTDIR/pca/trace/superpop_pc10.ProPC.coord`: genetic principal component results
-- `$OUTDIR/pca/trace/pca_plot.png`: visualisation of genetic principal component 
+- `$OUTDIR/pca/trace/pca_plot.png`: visualisation of the first 2 genetic principal components 
 
 Here are the files and figures you will get if you used the test cram file. The figures are relatively self-explanatory:
 **Left**: genetic principal components of your sample relative to the 1000G and HGDP reference datase
