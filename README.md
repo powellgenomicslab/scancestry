@@ -61,7 +61,7 @@ Use web browser to automatically authenticate rclone with remote?
 
 The download script will download the files to a directory you indicate, check file md5sums to ensure file integrity and configure files based on paths on your system.
 
-The script takes in four positional arguments:
+The script takes in three positional arguments:
 1. The directory you want the files downloaded to
 2. The number of files you want to download in parallel (default: 4)
 3. The name of your rclone Google Drive (default: gdrive)
@@ -79,9 +79,9 @@ singularity exec --bind ${BIND} --bind $RCLONE:/usr/bin/rclone $DIR/scancestry_0
 ```
 
 ## Test dataset
-We have provided the bam file that can be used to test the pipeline. This is ~1Gb.
+We have provided a cram file that can be used to test the pipeline. This is ~1Gb.
 
-You can download this bam file with:
+You can download this cram file with:
 
 ```
 wget "https://www.dropbox.com/scl/fi/k05nyf4sxssa2y620twhz/possorted_genome_cram.cram?rlkey=gsj8ohngn638skm80oasck6k3&st=pqjb8pql&dl=1" -O possorted_genome_cram.cram
