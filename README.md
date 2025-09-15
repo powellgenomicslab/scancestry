@@ -84,12 +84,8 @@ We have provided a cram file that can be used to test the pipeline. This is ~1Gb
 You can download this cram file with:
 
 ```
-INPUT_DATA_DIR=/path/to/data/
-
-wget "https://www.dropbox.com/scl/fi/k05nyf4sxssa2y620twhz/possorted_genome_cram.cram?rlkey=gsj8ohngn638skm80oasck6k3&st=pqjb8pql&dl=1" -O "${INPUT_DATA_DIR}/possorted_genome_cram.cram"
-wget "https://www.dropbox.com/scl/fi/vdi1yvhavf1va5dcqtkvg/possorted_genome_cram.cram.crai?rlkey=ozu0z81ss3zse9womo2uexsu9&st=aakrfuon&dl=1" -O "${INPUT_DATA_DIR}/possorted_genome_cram.cram.crai"
-
-
+wget "https://www.dropbox.com/scl/fi/k05nyf4sxssa2y620twhz/possorted_genome_cram.cram?rlkey=gsj8ohngn638skm80oasck6k3&st=pqjb8pql&dl=1" -O /path/to/data/possorted_genome_cram.cram
+wget "https://www.dropbox.com/scl/fi/vdi1yvhavf1va5dcqtkvg/possorted_genome_cram.cram.crai?rlkey=ozu0z81ss3zse9womo2uexsu9&st=aakrfuon&dl=1" -O /path/to/data/possorted_genome_cram.cram.crai
 ```
 
 
@@ -114,15 +110,14 @@ BIND=/path
 FASTA=/path/to/refdata-cellranger-GRCh38-2020-A/fasta/genome.fa
 
 # Path to the input CRAM or BAM file
-INPUT_DATA_DIR=/path/to/data/
-CRAM="${INPUT_DATA_DIR}/possorted_genome_cram.cram"
+CRAM=/path/to/data/possorted_genome_cram.cram
 
 # Path to the NM-Filtered (output) BAM file 
-BAM_FILTERED="${INPUT_DATA_DIR}/SAMPLE1_chr_filtered.bam"
+BAM_FILTERED=/path/to/data/SAMPLE1_chr_filtered.bam
 
 # Recommended preprocessing: filter the input BAM file based on NM (edit distance between read and reference) < 3 
-singularity exec --bind ${BIND} ${SIF} samtools view -T ${FASTA} -e "[NM]<3" -b -o ${BAM_FILTERED} ${CRAM}
-singularity exec --bind ${BIND} ${SIF} samtools index ${BAM_FILTERED}
+singularity exec --bind "${BIND}" "${SIF}" samtools view -T "${FASTA}" -e "[NM]<3" -b -o "${BAM_FILTERED}" "${CRAM}"
+singularity exec --bind "${BIND}" "${SIF}" samtools index "${BAM_FILTERED}"
 ```
 
 ### 2. Run full scAncestry pipeline with the provided reference data
@@ -145,7 +140,7 @@ THREADS=22
 
 BAM_FILTERED=/path/to/data/SAMPLE1_chr_filtered.bam
 
-singularity exec --bind ${BIND} ${SIF} /scancestry/scripts/scancestry.sh ${BAM_FILTERED} ${REF_DATA_DIR} ${OUTDIR} ${THREADS}
+singularity exec --bind "${BIND}" "${SIF}" /scancestry/scripts/scancestry.sh "${BAM_FILTERED}" "${REF_DATA_DIR}" "${OUTDIR}" "${THREADS}"
 
 ```
 
