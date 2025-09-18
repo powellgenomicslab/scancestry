@@ -1,7 +1,7 @@
 # scAncestry
-Annotates the genetic ancestry of single-cell samples directly from bam files using a reference dataset (HGDP and 1000G). This approach ensures that genetic ancestry can be estimated for each sample individually and different samples analysed in different labs can be directly compared to one another.
+Annotates the genetic ancestry of single-cell samples directly from CRAM or BAM files using a reference dataset (HGDP and 1000G). This approach ensures that genetic ancestry can be estimated for each sample individually and different samples analysed in different labs can be directly compared to one another.
 
-To run scAncestry, you will need a bam that contains a single sample as well as some reference files that we provide. It uses these files to:
+To run scAncestry, you will need a CRAM or BAM that contains a single sample as well as some reference files that we provide. It uses these files to:
 
 1. Call genetic variants from your sample
 2. Impute variants with low coverage
@@ -113,11 +113,11 @@ FASTA=/path/to/refdata-cellranger-GRCh38-2020-A/fasta/genome.fa
 CRAM=/path/to/data/possorted_genome_cram.cram
 
 # Path to the NM-Filtered (output) BAM file 
-BAM_FILTERED=/path/to/data/SAMPLE1_chr_filtered.bam
+CRAM_FILTERED=/path/to/data/SAMPLE1_chr_filtered.cram
 
 # Recommended preprocessing: filter the input BAM file based on NM (edit distance between read and reference) < 3 
-singularity exec --bind "${BIND}" "${SIF}" samtools view -T "${FASTA}" -e "[NM]<3" -b -o "${BAM_FILTERED}" "${CRAM}"
-singularity exec --bind "${BIND}" "${SIF}" samtools index "${BAM_FILTERED}"
+singularity exec --bind "${BIND}" "${SIF}" samtools view -T "${FASTA}" -e "[NM]<3" -C -o "${CRAM_FILTERED}" "${CRAM}"
+singularity exec --bind "${BIND}" "${SIF}" samtools index "${CRAM_FILTERED}"
 ```
 
 ### 2. Run full scAncestry pipeline with the provided reference data
@@ -138,9 +138,9 @@ SIF=/path/to/scancestry_0.2.0.sif
 # scAncestry processes each chromosome in parallel, currently there is no performance benefit to using > 22 threads 
 THREADS=22
 
-BAM_FILTERED=/path/to/data/SAMPLE1_chr_filtered.bam
+CRAM_FILTERED=/path/to/data/SAMPLE1_chr_filtered.cram
 
-singularity exec --bind "${BIND}" "${SIF}" /scancestry/scripts/scancestry.sh "${BAM_FILTERED}" "${REF_DATA_DIR}" "${OUTDIR}" "${THREADS}"
+singularity exec --bind "${BIND}" "${SIF}" /scancestry/scripts/scancestry.sh "${CRAM_FILTERED}" "${REF_DATA_DIR}" "${OUTDIR}" "${THREADS}"
 
 ```
 
@@ -229,7 +229,7 @@ singularity exec \
 	--bind ${BIND} \
 	${SIF} \
 	python /scancestry/scripts/01_call_snp.py \
-	--bam=${BAM_FILTERED} \
+	--bam=${CRAM_FILTERED} \
 	--vcf-csv=${VCF_CSV} \
 	--outdir=${CELLSNP_OUTDIR} \
 	--threads 22
