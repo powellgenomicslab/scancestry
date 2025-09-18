@@ -112,10 +112,10 @@ FASTA=/path/to/refdata-cellranger-GRCh38-2020-A/fasta/genome.fa
 # Path to the input CRAM or BAM file
 CRAM=/path/to/data/possorted_genome_cram.cram
 
-# Path to the NM-Filtered (output) BAM file 
+# Path to the NM-Filtered (output) CRAM file 
 CRAM_FILTERED=/path/to/data/SAMPLE1_chr_filtered.cram
 
-# Recommended preprocessing: filter the input BAM file based on NM (edit distance between read and reference) < 3 
+# Recommended preprocessing: filter the input CRAM/BAM file based on NM (edit distance between read and reference) < 3 
 singularity exec --bind "${BIND}" "${SIF}" samtools view -T "${FASTA}" -e "[NM]<3" -C -o "${CRAM_FILTERED}" "${CRAM}"
 singularity exec --bind "${BIND}" "${SIF}" samtools index "${CRAM_FILTERED}"
 ```
