@@ -197,17 +197,9 @@ def call_chromosome_snps(bam, vcf, outdir, chrom):
 
         # TODO might be cleaner to just include this in the singularity image rather than manually create the extra file every time
         make_chrom_map_cmd = f'echo -e "1\tchr1\n2\tchr2\n3\tchr3\n4\tchr4\n5\tchr5\n6\tchr6\n7\tchr7\n8\tchr8\n9\tchr9\n10\tchr10\n11\tchr11\n12\tchr12\n13\tchr13\n14\tchr14\n15\tchr15\n16\tchr16\n17\tchr17\n18\tchr18\n19\tchr19\n20\tchr20\n21\tchr21\n22\tchr22\nX\tchrX\nY\tchrY\nM\tchrM\nMT\tchrM" > {outdir}/{chrom}/chr_mapping.txt'
-        # chrom_num = chrom.replace("chr", "")
-        # make_chrom_map_cmd = (
-        #     f"echo -e {chrom_num}\t{chrom} > {outdir}/{chrom}/chr_mapping.txt"
-        # )
-
-        # if chrom == "chr5":
-        #     raise Exception("ERROR: Testing error handling")
 
         # convert chromosome name to UCSC "chr" style
         run_subprocess(make_chrom_map_cmd, "Creating chromosome mapping file")
-        # rename_chrs_cmd = f"bcftools annotate --rename-chrs {outdir}/{chrom}/chr_mapping.txt {outdir}/{chrom}/cellSNP.cells.vcf.gz | bgzip -c > {outdir}/{chrom}/cellSNP.cells.temp.vcf.gz"
         rename_chrs_cmd = f"bcftools annotate --rename-chrs {outdir}/{chrom}/chr_mapping.txt {outdir}/{chrom}/cellSNP.cells.vcf.gz | bgzip -c > {outdir}/{chrom}/cellSNP.cells.temp.vcf.gz"
         run_subprocess(rename_chrs_cmd, "Renaming chromosomes in output VCF")
         os.remove(f"{outdir}/{chrom}/cellSNP.cells.vcf.gz")  # remove the old file

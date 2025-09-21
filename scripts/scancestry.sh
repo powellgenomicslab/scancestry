@@ -18,6 +18,7 @@ THREADS=$4
 # [] put the final output files in more obvious 'output' directory 
 # [] add checking for correct running between each command
 # [] add restart from middle if intermediary files present
+# [] new script to compute QC stats and compile qc report for sample 
 
 mkdir -p ${OUTDIR}
 
