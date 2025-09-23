@@ -2,10 +2,7 @@ ref_data_dir=$1
 parallel=${2:-4}
 gdrive="${3:-gdrive}"
 
-
-
-
-# this script downloads the reference data for scAncestry, from google drive to the specified directory, and modifies the paths within the vcf_csv files to point to the new location
+# This script downloads the reference data for scAncestry, from google drive to the specified directory, and modifies the paths within the vcf_csv files to point to the new location
 
 if [ -z "${ref_data_dir}" ]; then
     echo "Error: No path provided"
@@ -34,29 +31,23 @@ else
 fi
 
 # ----------------------------------------------------------------
-# Download files with gdown
+# Download files with rclone
 # ----------------------------------------------------------------
 
-# error if gdown not installed
+# error if rclone not installed
 if ! command -v rclone &> /dev/null; then
     echo "ERROR: rclone could not be found, please add it to your path or install it following instructions here: https://rclone.org/install/ or in a conda environment with 'conda install rclone'"
     exit 1
 fi
 
-# gdown command to download the folder
-# use gdown because it doesn't need to be configured or set up, can be installed easily with pip install, and only requires the google drive download link 
+# rclone command to download the folder
 echo "Downloading reference data using rclone copy..."
 
 rclone copy --progress --transfers ${parallel} --checksum --drive-root-folder-id 1DRB8jWNDEeIVJCs4OpDplmFhm5WVEVG_ ${gdrive}: ${ref_data_dir}
 
- 
-
-# Set up the paths within the vcf_csv files to point to the correct location using absolute paths
-vcf_csv_cellsnplite_chr="${ref_data_dir}"/chr_vcf_locations_cellsnplite_chr.csv
-vcf_csv_cellsnplite_non_chr="${ref_data_dir}"/chr_vcf_locations_cellsnplite_non_chr.csv
-
-vcf_csv_glimpse="${ref_data_dir}"/chr_vcf_locations_glimpse.csv
-glimpse_chunks_csv="${ref_data_dir}"/glimpse_chunks.csv
+# ----------------------------------------------------------------
+# Validate the downloaded files 
+# ----------------------------------------------------------------
 
 # add in some checks to make sure all the files were downloaded 
 cd ${ref_data_dir}
@@ -70,11 +61,17 @@ then
     exit 1
 fi
 
-
-
+ 
 # ----------------------------------------------------------------
 # Configure the reference data
 # ----------------------------------------------------------------
+
+# Set up the paths within the vcf_csv files to point to the correct location using absolute paths
+vcf_csv_cellsnplite_chr="${ref_data_dir}"/chr_vcf_locations_cellsnplite_chr.csv
+vcf_csv_cellsnplite_non_chr="${ref_data_dir}"/chr_vcf_locations_cellsnplite_non_chr.csv
+
+vcf_csv_glimpse="${ref_data_dir}"/chr_vcf_locations_glimpse.csv
+glimpse_chunks_csv="${ref_data_dir}"/glimpse_chunks.csv
 
 # unzip the .geno file 
 gunzip "${ref_data_dir}"/gnomad.genomes.v3.1.2.hgdp_tgp.miss0.01.maf0.01.geno.gz
