@@ -11,15 +11,14 @@ else
     echo "1 (output directory): ${ref_data_dir}"
 fi
 
-echo "Downloading reference data to: ${ref_data_dir} ..."
 
 if [ ! -f "${ref_data_dir}" ]; then 
     # Check if the path is a directory or a file
     if [ -d "${ref_data_dir}" ]; then
         echo "Using existing directory: ${ref_data_dir} ..."
     else
-        echo "Creating directory: ${ref_data_dir} ..."
-        mkdir -p "${ref_data_dir}"
+        echo "ERROR: Specified path is not a directory. Please provide the path to the reference data directory."
+        exit 1
     fi
 else
     echo "ERROR: Specified path is a file, should be an existing or new directory."
