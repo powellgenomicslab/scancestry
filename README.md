@@ -100,7 +100,7 @@ scAncestry takes as input a scRNA-seq BAM (or CRAM) file for one sample. Prior t
 To run this step, you will need a reference genome fasta file. It's easiest if you use the fasta file that was used for data alignment (eg. for cellranger or STARsolo). If you don't have access to that file, you can download from the [10x Genomics website](https://www.10xgenomics.com/support/software/cell-ranger/latest/release-notes/cr-reference-release-notes#2020-a), [UCSC]() or [Ensemble](). Please remember that the chromosome encoding (chr1 vs 1) will need to match between your fasta and your bam files.
 
 <details>
-<summary>*How to check if your BAM/CRAM contains NM or nM tags*</summary>
+<summary><b>How to check if your BAM/CRAM contains NM or nM tags</b></summary>
 Depending on which aligner was used, you CRAM/BAM may not contain the NM tag. The nM tag is an alternative metric which will provide a similar quality filter for alignments.
 <pre>BIND=/path<br>SIF=/path/to/scancestry_0.2.0.sif<br>FASTA=/path/to/refdata-cellranger-GRCh38-2020-A/fasta/genome.fa<br>CRAM=/path/to/data/possorted_genome_cram.cram<br><br># This command will check if the CRAM contains the NM tag<br># If the NM tag is present, this will print alignments to the standard output<br># if the NM tag is not present, nothing will be printed<br>singularity exec --bind "${BIND}" "${SIF}" samtools view -T "${FASTA}" "${CRAM}" | head -n100 | grep "NM:i"<br><br># Similarly, this command will print alignments to standard output if they contain the nM tag<br># if the nM tag is not present, nothing will be printed <br>singularity exec --bind "${BIND}" "${SIF}" samtools view -T "${FASTA}" "${CRAM}" | head -n100 | grep "nM:i"<br>
 <pre>
