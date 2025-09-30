@@ -119,7 +119,6 @@ singularity exec --bind "${BIND}" "${SIF}" samtools view -T "${FASTA}" "${CRAM}"
 <pre>
 </details>
 
-```
 # Path to Singularity image
 SIF=/path/to/scancestry_0.2.0.sif
 
