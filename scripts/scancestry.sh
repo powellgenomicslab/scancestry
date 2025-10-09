@@ -39,8 +39,6 @@ if [ ! -f ${SIF} ]; then
     exit 1
 fi
 
-
-
 # reference data paths
 
 VCF_CSV_GLIMPSE=${REF_DATA_DIR}/chr_vcf_locations_glimpse.csv # path to vcfs used by drew's pipline for phasing ; contains sample genotypes for 300k samples 
@@ -170,3 +168,9 @@ Rscript /scancestry/scripts/07_plot_admixture.R \
 		--sample-admix-path ${ADMIX_OUTDIR}/fastNGSadmix/continental_admixture_no_mideast.qopt \
 		--sample-name ${SAMPLE_NAME} \
 		--output ${ADMIX_OUTDIR}/fastNGSadmix/admix_plot.png
+
+# 8. Compile QC report 
+
+python /scancestry/scripts/10_compile_results.py \
+    --outdir=${OUTDIR} \
+    --threads=${THREADS}

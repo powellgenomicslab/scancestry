@@ -8,7 +8,6 @@ from itertools import repeat
 from utility_functions import (
     validate_file,
     validate_directory,
-    make_outdir,
     validate_chr,
     run_subprocess,
     get_chr_vcfs,
@@ -73,11 +72,19 @@ def get_bam_chr_annotation_style(bam):
     """
     cmd = f"samtools view -H {bam} | grep '^@SQ' | head -n 1 | awk '{{print $2}}' | cut -d ':' -f 2"
     # result = run_subprocess(cmd, "Getting chromosome annotation style")
-    result = subprocess.run(cmd, shell=True, check=True, text=True, capture_output=True)
-    if result.returncode != 0:
+    nomenclature_header = subprocess.run(cmd, shell=True, check=True, text=True, capture_output=True)
+
+    cmd = f"samtools view {bam} | head -n 1 | awk '{{print $3}}'"
+    nomenclature_bam = subprocess.run(cmd, shell=True, check=True, text=True, capture_output=True)
+
+    if nomenclature_header.returncode != 0 or nomenclature_bam.returncode != 0:
         sys.exit(f"❌ Could not determine chromosome nomenclature for --bam: {bam}")
+
+    if (nomenclature_header.stdout.startswith("chr") and not nomenclature_bam.stdout.startswith("chr")) or (not nomenclature_header.stdout.startswith("chr") and nomenclature_bam.stdout.startswith("chr"))  :
+        sys.exit("❌ Chromosome notation for BAM alignments does not match BAM header")
+    
     else:
-        if result.stdout.startswith("chr"):
+        if nomenclature_header.stdout.startswith("chr") and nomenclature_bam.stdout.startswith("chr"):
             print("BAM file is using UCSC (chr) notation")
             return "UCSC"
         else:
@@ -97,11 +104,11 @@ def get_vcf_chr_annotation_style(vcf):
     """
     cmd = f"bcftools view -h {vcf} | grep '^##contig=' | head -n 1 | awk -F '[<,>]' '{{print $2}}' | awk -F '=' '{{print $2}}'"
     # cmd = f"bcftools view -h {vcf} | grep '^##contig=' | head -n 1 | awk -F '[<,>]' '{{print $2}}' | awk -F '=' '{{print $1}}'" # test error handling with this
-    result = subprocess.run(cmd, shell=True, check=True, text=True, capture_output=True)
-    if result.returncode != 0:
+    nomenclature = subprocess.run(cmd, shell=True, check=True, text=True, capture_output=True)
+    if nomenclature.returncode != 0:
         sys.exit(f"❌ Could not determine chromosome nomenclature for --vcf: {vcf}")
     else:
-        if result.stdout.startswith("chr"):
+        if nomenclature.stdout.startswith("chr"):
             print("VCF file is using UCSC (chr) notation")
             return "UCSC"
         else:
