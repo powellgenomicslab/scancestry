@@ -212,7 +212,7 @@ We provide instruction here if you would like to use a different reference or ne
 
 ### Generating your own references
 
-To generate your own references, you will need to make one set of files for the admixture estimation and another set for the PC projection. Admixture references should follow the structure outlined in [fastNGSadmix](). PC projection references should follow the strucutre outlined by [TRACE](). You can also provide different vcfs to be used for indicating locations of variants to be called, data for sample imputation. The pipeline is built to have each chromosome as a separate file
+To generate your own references, you will need to make one set of files for the admixture estimation and another set for the PC projection. Admixture references should follow the structure outlined in [fastNGSadmix](). PC projection references should follow the structure outlined by [TRACE](). You can also provide different vcfs to be used for indicating locations of variants to be called, data for sample imputation. The pipeline is built to have each chromosome as a separate file
 
 ** To do: add additional information about generating custom reference data **
 

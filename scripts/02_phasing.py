@@ -128,13 +128,6 @@ def glimpse_phase_chunk(
     """
 
     # glimpse runs on each chunk separately.
-    # get input and output regions for the chunk
-    # input_region = chunks_df.loc[
-    #     chunks_df["chunk_number"] == chunk_number, "coords_with_buffer"
-    # ].item()
-    # output_region = chunks_df.loc[
-    #     chunks_df["chunk_number"] == chunk_number, "coords_no_buffer"
-    # ].item()
 
     print(f"👁️ Running GLIMPSE phasing for {chrom} chunk {chunk_number}...")
 
