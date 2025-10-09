@@ -97,11 +97,12 @@ This quick-start guide shows how to run the scAncestry automated workflow, inten
 ### 1. Preprocess input data.
 
 scAncestry takes as input a scRNA-seq BAM (or CRAM) file for one sample. Prior to running scAncestry, we strongly recommend to filter the input BAM/CRAM on edit distance between read and reference (NM<3), or alternatively on number of mismatching reads between read and reference (nM<3).
+
 To run this step, you will need a reference genome fasta file. It's easiest if you use the fasta file that was used for data alignment (eg. for cellranger or STARsolo). If you don't have access to that file, you can download from the [10x Genomics website](https://www.10xgenomics.com/support/software/cell-ranger/latest/release-notes/cr-reference-release-notes#2020-a), [UCSC]() or [Ensemble](). Please remember that the chromosome encoding (chr1 vs 1) will need to match between your fasta and your bam files.
 
 <details>
 <summary><b>How to check if your BAM/CRAM contains NM or nM tags</b></summary>
-<br>Depending on which aligner was used, you CRAM/BAM may not contain the NM tag. The nM tag is an alternative metric which will provide a similar quality filter for alignments.<br><br>
+<br>Depending on which aligner was used, you CRAM/BAM may not contain the NM tag. The If this is the case, we suggest using the nM tag, an alternative metric which will provide a similar quality filter for alignments.<br><br>
 <pre>BIND=/path<br>SIF=/path/to/scancestry_0.2.0.sif<br>FASTA=/path/to/refdata-cellranger-GRCh38-2020-A/fasta/genome.fa<br>CRAM=/path/to/data/possorted_genome_cram.cram<br><br># This command will check if the CRAM contains the NM tag<br># If the NM tag is present, this will print alignments to the standard output<br># if the NM tag is not present, nothing will be printed<br>singularity exec --bind "${BIND}" "${SIF}" samtools view -T "${FASTA}" "${CRAM}" | head -n100 | grep "NM:i"<br><br># Similarly, this command will print alignments to standard output if they contain the nM tag<br># if the nM tag is not present, nothing will be printed <br>singularity exec --bind "${BIND}" "${SIF}" samtools view -T "${FASTA}" "${CRAM}" | head -n100 | grep "nM:i" <\pre>
 </details>
 
@@ -122,6 +123,7 @@ CRAM=/path/to/data/possorted_genome_cram.cram
 CRAM_FILTERED=/path/to/data/SAMPLE1_chr_filtered.cram
 
 # Recommended preprocessing: filter the input CRAM/BAM file based on NM (edit distance between read and reference) < 3
+# IMPORTANT: This command will only work if your BAM contains the NM tag.
 # Please use nM instead of NM if your CRAM/BAM does not contain the NM tag, or skip this step if neither tag is present in your file 
 singularity exec --bind "${BIND}" "${SIF}" samtools view -T "${FASTA}" -e "[NM]<3" -C -o "${CRAM_FILTERED}" "${CRAM}"
 singularity exec --bind "${BIND}" "${SIF}" samtools index "${CRAM_FILTERED}"
