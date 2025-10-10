@@ -6,6 +6,7 @@ from timeit import default_timer as timer
 import datetime
 from concurrent.futures import ProcessPoolExecutor
 from itertools import repeat
+import warnings
 from utility_functions import (
     validate_file,
 )
@@ -84,15 +85,28 @@ def write_qc_report(outdir:str, n_var_cellsnp:int, n_var_admix:int, trace_qc_met
         n_var_cellsnp (int): Number of variants called for sample by cellsnp-lite
     """
 
+    # Rule-of-thumb quality thresholds based on Drew's testing
     T_THRESH=0.9815
+    VAR_THRESH=20000
+
+    # warn user about potential sample quality issues 
+    if trace_qc_metrics["t"][0] < T_THRESH: 
+        warnings.warn(
+            f"❗️ PCA Procrustes similarity score (t) is below the recommended threshold ({T_THRESH})."
+        )
+    if trace_qc_metrics["L"][0] < VAR_THRESH:
+        warnings.warn(
+            f"❗️ Number of overlapping variants between sample and reference is below recommended threshold ({VAR_THRESH})"
+        )
 
     qc_report = pd.DataFrame(
         {
-            "Number of variants called by cellsnp-lite:" : [n_var_cellsnp],
-            "Number of pruned variants used for Admixture estimation:" : [n_var_admix],
-            "PCA number of overlapping loci (L):" : trace_qc_metrics["L"],
+            "Number of variants called by cellsnp-lite:": [n_var_cellsnp],
+            "Number of pruned variants used for Admixture estimation:": [n_var_admix],
+            "PCA number of overlapping loci (L):": trace_qc_metrics["L"],
+            f"PCA number of overlapping loci (L) > {VAR_THRESH} (False = poor quality):": int(trace_qc_metrics["L"][0]) > VAR_THRESH,
             "PCA Procrustes similarity score (t):": trace_qc_metrics["t"],
-            f"PCA Procrustes similarity > {T_THRESH} (False = poor quality):": [trace_qc_metrics["t"][0] > T_THRESH ]
+            f"PCA Procrustes similarity score (t) > {T_THRESH} (False = poor quality):": [trace_qc_metrics["t"][0] > T_THRESH ]
         }
     ).transpose()
 
@@ -102,6 +116,8 @@ def write_qc_report(outdir:str, n_var_cellsnp:int, n_var_admix:int, trace_qc_met
 
 def main():
     args = parse_arguments()
+    
+    # get various qc metrics. Performs some checks and write to output qc report tsv
 
     # get the number of variants called in each chromosome by cellsnp-lite
     chrom_list = [f"chr{i}" for i in range(1,23)]
@@ -111,11 +127,8 @@ def main():
             repeat(args.outdir),
             chrom_list,
             )
-    # overall var num
     n_var_cellsnp = sum(n_snps_per_chr)
-    
     n_var_admix = get_n_variants_admixture(outdir = args.outdir)
-    
     trace_qc_metrics = get_qc_metrics_trace(outdir=args.outdir)
 
     write_qc_report(
