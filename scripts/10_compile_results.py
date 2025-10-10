@@ -6,6 +6,7 @@ from timeit import default_timer as timer
 import datetime
 from concurrent.futures import ProcessPoolExecutor
 from itertools import repeat
+import warnings
 from utility_functions import (
     validate_file,
 )
@@ -85,12 +86,24 @@ def write_qc_report(outdir:str, n_var_cellsnp:int, n_var_admix:int, trace_qc_met
     """
 
     T_THRESH=0.9815
+    VAR_THRESH=20000
+
+    # warn user about potential sample quality issues 
+    if trace_qc_metrics["t"][0] < T_THRESH: 
+        warnings.warn(
+            f"❗️ PCA Procrustes similarity score (t) is below the recommended threshold ({T_THRESH})."
+        )
+    if trace_qc_metrics["L"][0] < VAR_THRESH:
+        warnings.warn(
+            f"❗️ Number of overlapping variants between sample and reference is below recommended threshold ({VAR_THRESH})"
+        )
 
     qc_report = pd.DataFrame(
         {
-            "Number of variants called by cellsnp-lite:" : [n_var_cellsnp],
-            "Number of pruned variants used for Admixture estimation:" : [n_var_admix],
-            "PCA number of overlapping loci (L):" : trace_qc_metrics["L"],
+            "Number of variants called by cellsnp-lite:": [n_var_cellsnp],
+            "Number of pruned variants used for Admixture estimation:": [n_var_admix],
+            "PCA number of overlapping loci (L):": trace_qc_metrics["L"],
+            f"PCA number of overlapping loci (L) > {VAR_THRESH} (False = poor quality)": int(trace_qc_metrics["L"][0]) < VAR_THRESH,
             "PCA Procrustes similarity score (t):": trace_qc_metrics["t"],
             f"PCA Procrustes similarity > {T_THRESH} (False = poor quality):": [trace_qc_metrics["t"][0] > T_THRESH ]
         }

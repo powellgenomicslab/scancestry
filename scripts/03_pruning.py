@@ -188,7 +188,7 @@ def extract_shared_snps(vcf, outdir, chrom, threads=1):
         print(f"🧹Removing temporary file: {outdir}/{chrom}/ld_snps2filter.tsv")
         os.remove(file)
 
-
+@log_function
 def prune(vcf, outdir, chrom, threads=1):
     """Perform LD-pruning to remove highly correlated SNPs, retaining only one SNP from each LD block
 
