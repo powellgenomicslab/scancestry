@@ -206,7 +206,7 @@ In the future, we hope to implement a script that will combine results from mult
 If you use this tool, please consider citing the following underlying software: 
 * [Huang et al. (cellsnp-lite)](https://doi.org/10.1093/bioinformatics/btab358)
 * [Rubinacci et al. (GLIMPSE1)](https://doi.org/10.1038/s41588-020-00756-0)
-* [Wang et al. (TRACE)]((https://doi.org/10.1016/j.ajhg.2015.04.018))
+* [Wang et al. (TRACE)](https://doi.org/10.1016/j.ajhg.2015.04.018)
 * [Jørsboe et al. (fastNGSadmix)](https://doi.org/10.1093/bioinformatics/btx474)
 
 
