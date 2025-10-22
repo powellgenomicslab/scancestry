@@ -30,7 +30,7 @@ scAncestry will run best on a High-Performance Computing (HPC) system. This is d
 
 ## 🔨 Installation and setup
 
-### 1. Install the singularity image:
+### 1. Install the singularity image
 ```
 singularity pull scancestry_0.2.0.sif docker://drneavin/scancestry:0.2.0
 ```
@@ -93,7 +93,7 @@ This quick-start guide shows how to run the scAncestry automated workflow, inten
 > ![NOTE]
 > scAncestry provides files assuming your data is aligned to hg38. If your data is not aligned to hg38, please realign to the hg38 reference genome.***
 
-### 1. Preprocess input data.
+### 1. Preprocess input data
 
 scAncestry takes as input a scRNA-seq BAM (or CRAM) file for one sample. Prior to running scAncestry, we strongly recommend to filter the input BAM/CRAM on edit distance between read and reference (NM<3), or alternatively on number of mismatching reads between read and reference (nM<3).
 
