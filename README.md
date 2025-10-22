@@ -25,6 +25,7 @@ scAncestry will run best on a High-Performance Computing (HPC) system. This is d
 
 
 ## 📦 Dependencies
+
 * [singularity](https://docs.sylabs.io/guides/3.5/user-guide/introduction.html)
 * [rclone](https://rclone.org/) (Required only for downloading the reference dataset)
 
@@ -183,7 +184,7 @@ Here's an explanation of the files with the results for the admixture and geneti
 
 `$OUTDIR/pca/trace/superpop_pc10.ProPC.coord`
 
-- Tab-delimited file containing the principal coponent estimates for this sample
+- Tab-delimited file containing the principal component estimates for this sample
 
 | popID | indivID | L | K | t | Z | PC1 | PC2 | PC3 | PC4 | PC5 | PC6 | PC7 | PC8 | PC9 | PC10 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
