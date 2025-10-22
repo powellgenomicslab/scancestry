@@ -40,7 +40,7 @@ singularity pull scancestry_0.2.0.sif docker://drneavin/scancestry:0.2.0
 
 If you do not have access or the ability to use [singularity](https://docs.sylabs.io/guides/3.5/user-guide/introduction.html), please open an issue or contact us and we will do our best to assist with a solution.
 
-> **Tip**
+> [!Tip]
 > Singularity is similar to docker but is available on most HPCs. Singularity by default only mounts the directory where you are running the command from which means any files that are in other directories not within that directory won't be available unless you tell it which additional directories to *bind*. For all the singularity commands below we define a directory to bind so that it mounts that directory. Please make sure this directory is upstream of all your files that singularity may need to access. You can also  bind multiple directories if necessary.
 
 ### 2. Install the reference dataset
@@ -93,7 +93,7 @@ wget "https://www.dropbox.com/scl/fi/vdi1yvhavf1va5dcqtkvg/possorted_genome_cram
 ## 🏎️ Quick-start guide
 
 This quick-start guide shows how to run the scAncestry automated workflow, intended to be run with the provided reference dataset, which can be obtained by running the downloader script above.
->**Note**
+>![Note]
 >scAncestry provides files assuming your data is aligned to hg38. If your data is not aligned to hg38, please realign to the hg38 reference genome.***
 
 ### 1. Preprocess input data.
