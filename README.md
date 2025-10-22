@@ -1,5 +1,15 @@
 # scAncestry
-Annotates the genetic ancestry of single-cell samples directly from CRAM or BAM files using a reference dataset (HGDP and 1000G). This approach ensures that genetic ancestry can be estimated for each sample individually and different samples analysed in different labs can be directly compared to one another.
+Annotates the genetic ancestry of single-cell samples directly from CRAM or BAM files using a reference dataset (HGDP and 1000G). 
+
+Advantages of using scAncestry:
+* Genetic ancestry can be estimated for each sample individually - No reprocessing necessary if new samples are received
+* Using the provided reference ensures samples analysed in different labs can be directly compared
+* Provides accurate ancestry estimates that are consistent with WGS-based estimates 
+
+<img src="images/flowchart.png" alt="flowchart" height="400"/>
+
+
+## 🌎 Overview
 
 To run scAncestry, you will need a CRAM or BAM that contains a single sample as well as some reference files that we provide. It uses these files to:
 
@@ -11,42 +21,33 @@ To run scAncestry, you will need a CRAM or BAM that contains a single sample as 
 
 <img src="images/flowchart.png" alt="flowchart" height="400"/>
 
-
-
-## Overview
-
 scAncestry will run best on a High-Performance Computing (HPC) system. This is due to two reasons:
 
 1. It requires a large reference dataset (~230Gb), which will need to be downloaded.
 2. It has been optimised to run on 22 parallel cores and will therefore be much faster on an HPC than a personal computer.
 
-# Installation and setup
 
-Dependencies:
+## 📦 Dependencies:
 * [singularity](https://docs.sylabs.io/guides/3.5/user-guide/introduction.html)
+* [rclone](https://rclone.org/) (Required only for downloading the reference dataset)
 
-Install the singularity image:
+## 🔨 Installation and setup
+
+### 1. Install the singularity image:
 ```
 singularity pull scancestry_0.2.0.sif docker://drneavin/scancestry:0.2.0
 ```
 
 If you do not have access or the ability to use [singularity](https://docs.sylabs.io/guides/3.5/user-guide/introduction.html), please open an issue or contact us and we will do our best to assist with a solution.
 
-## Notes on singularity
-Singularity is similar to docker but is available on most HPCs. Singularity by default only mounts the directory where you are running the command from which means any files that are in other directories not within that directory won't be available unless you tell it which additional directories to *bind*. For all the singularity commands below we define a directory to bind so that it mounts that directory. Please make sure this directory is upstream of all your files that singularity may need to access. You can also  bind multiple directories if necessary.
+> **Tip**
+> Singularity is similar to docker but is available on most HPCs. Singularity by default only mounts the directory where you are running the command from which means any files that are in other directories not within that directory won't be available unless you tell it which additional directories to *bind*. For all the singularity commands below we define a directory to bind so that it mounts that directory. Please make sure this directory is upstream of all your files that singularity may need to access. You can also  bind multiple directories if necessary.
 
-# Reference dataset
-
+### 2. Install the reference dataset
 scAncestry estimates genetic ancestry using a reference from publicly available data (HGDP + 1000 Genomes) which we've made available in this [Google Drive folder](https://drive.google.com/drive/folders/1I2w7bqsPyPioAHf1S_fen6INXHJVtHlJ). We've provided a downloader script to automatically download and configure the reference dataset (instructions below). 
 Due to the large size of the reference dataset (~230Gb), we recommend submitting this as a job on an HPC. In our experience, this takes ~0.5-1.5 hours.
 
-
-Dependencies:
-* [rclone](https://rclone.org/install/)
-
-
-## Rclone 
-
+#### Set up Rclone
 To download the data with rclone you will need to configure a remote that is connected to Google Drive. ***This can be any Google Drive account***. If you already have a Google Drive remote configured with rclone, you can use that. Instructions for configuring a Google Drive remote can be found on the [rclone website](https://rclone.org/drive/). 
 
 Please note that if you're on an HPC without access to a web browser you should answer "n" when asked:
@@ -57,7 +58,7 @@ Use web browser to automatically authenticate rclone with remote?
 ```
 
 
-## Download script
+#### Run the download script
 
 The download script will download the reference files to a directory you specify, check file md5sums to ensure file integrity and configure files based on paths on your system.
 
@@ -78,7 +79,7 @@ RCLONE=`which rclone`
 singularity exec --bind "${BIND}" --bind $RCLONE:/usr/bin/rclone "${SIF}" /scancestry/scripts/download_ref.sh "${REF_DATA_DIR}" 16 gdrive_personal
 ```
 
-## Test dataset
+## 🧪 Test dataset
 We have provided a cram file that can be used to test the pipeline. This is ~1Gb.
 
 You can download this cram file with:
@@ -89,10 +90,11 @@ wget "https://www.dropbox.com/scl/fi/vdi1yvhavf1va5dcqtkvg/possorted_genome_cram
 ```
 
 
-# Quick-start guide
-This quick-start guide shows how to run the scAncestry automated workflow, intended to be run with the provided reference dataset, which can be obtained by running the downloader script above.
+## 🏎️ Quick-start guide
 
-***NOTE: scAncestry provides files assuming your data is aligned to hg38. If your data is not aligned to hg38, please realign to the hg38 reference genome.***
+This quick-start guide shows how to run the scAncestry automated workflow, intended to be run with the provided reference dataset, which can be obtained by running the downloader script above.
+>**Note**
+>scAncestry provides files assuming your data is aligned to hg38. If your data is not aligned to hg38, please realign to the hg38 reference genome.***
 
 ### 1. Preprocess input data.
 
@@ -153,7 +155,7 @@ singularity exec --bind "${BIND}" "${SIF}" /scancestry/scripts/scancestry.sh "${
 
 ```
 
-### Results
+## 🌳 Results
 
 There will be multiple intermediary files after running this pipeline but the files that have the important results are:
 - `$OUTDIR/admix/fastNGSadmix/continental_admixture_no_mideast.qopt`: admixture results
@@ -198,7 +200,6 @@ Sample_0        Sample_0        52315   10      0.984602        15.7824 112.185 
 - **Z**: Reflects if the individual's genetic ancestry is represented in the reference PC map; large Z indicates the samples genetic ancestry might not  be represented in the reference dataset
 - **PC1 to PC10**: The estimate of the samples location across 10 PCs
 
-
 In the future, we hope to implement a script that will combine results from multiple samples into one figure each for admixture and PCs. In the meantime, please let us know if you would like some assistance doing this manually.
 
 
@@ -206,11 +207,11 @@ In the future, we hope to implement a script that will combine results from mult
 
 
 
-# For power-users: How to run scAncestry with custom reference / individual steps
+## For power-users : How to run scAncestry with custom reference / individual steps
 
 We provide instruction here if you would like to use a different reference or need to run specific steps instead of the pipeline as a whole.
 
-## Preparation
+### Preparation
 
 ### Generating your own references
 
@@ -218,11 +219,11 @@ To generate your own references, you will need to make one set of files for the 
 
 ** To do: add additional information about generating custom reference data **
 
-### Preparing scAncestry to use your custom reference
+#### 1. Preparing scAncestry to use your custom reference
 
 scAncestry uses two csv files to indicate the paths that will be used for the reference for calling genetic variants from the data, imputing them and subsetting them for genetic ancestry inference. If you are using a custom reference for these steps, you will need to update the csv file to point to the correct files. See [here](https://github.com/powellgenomicslab/scancestry/tree/main/example_input) for examples of how this should be formatted.
 
-### 2. Run CellSNPlite to call SNPs for the single-cell data.
+#### 2. Run CellSNPlite to call SNPs for the single-cell data.
 
 ```
 # Path to Singularity image
@@ -244,7 +245,7 @@ singularity exec \
 	--threads 22
 
 ```
-## 3. Run GLIMPSE to phase genotypes. 
+#### 3. Run GLIMPSE to phase genotypes. 
 ```
 # Path to Singularity image
 SIF=/path/to/scancestry_0.2.0.sif
@@ -267,7 +268,7 @@ singularity exec \
 		--threads 22
 
 ```
-### 4. Perform LD-pruning on phased genotypes with plink.
+#### 4. Perform LD-pruning on phased genotypes with plink.
 ```
 # Path to Singularity image
 SIF=/path/to/scancestry_0.2.0.sif
@@ -288,7 +289,7 @@ singularity exec \
 
 
 ```
-### 5. Run Trace to perform genotype PCA.
+#### 5. Run Trace to perform genotype PCA.
 ```
 # Path to Singularity image
 SIF=/path/to/scancestry_0.2.0.sif
@@ -310,7 +311,7 @@ singularity exec \
         --ref-vcf=${REF_VCF} \
         --threads 22
 ```
-### 6. Estimate ancestry admixture with FastNGSadmix.
+#### 6. Estimate ancestry admixture with FastNGSadmix.
 ```
 # Path to Singularity image
 SIF=/path/to/scancestry_0.2.0.sif
@@ -332,7 +333,7 @@ singularity exec \
 		--n-ind=${N_IND} \
 		--threads 22
 ```
-### 7. Plot PCA results.
+#### 7. Plot PCA results.
 ```
 # Path to Singularity image
 SIF=/path/to/scancestry_0.2.0.sif
@@ -356,7 +357,7 @@ singularity exec \
 		--ref-metadata-path ${REF_METADATA_PATH} \
 		--output ${PCA_PLOT_OUTPUT}
 ```
-### 8. Plot Admixture results.
+#### 8. Plot Admixture results.
 ```
 # Path to Singularity image
 SIF=/path/to/scancestry_0.2.0.sif
