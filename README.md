@@ -24,7 +24,7 @@ scAncestry will run best on a High-Performance Computing (HPC) system. This is d
 2. It has been optimised to run on 22 parallel cores and will therefore be much faster on an HPC than a personal computer.
 
 
-## 📦 Dependencies:
+## 📦 Dependencies
 * [singularity](https://docs.sylabs.io/guides/3.5/user-guide/introduction.html)
 * [rclone](https://rclone.org/) (Required only for downloading the reference dataset)
 
@@ -212,7 +212,7 @@ If you use this tool, please consider citing the following underlying software:
 
 ---
 
-## 🔧 For power-users : How to run scAncestry with custom reference
+## 🔧 For power-users: How to run scAncestry with custom reference
 
 We provide instruction here if you would like to use a different reference or need to run specific steps instead of the pipeline as a whole.
 
@@ -226,7 +226,7 @@ To generate your own references, you will need to make one set of files for the 
 
 scAncestry uses two csv files to indicate the paths that will be used for the reference for calling genetic variants from the data, imputing them and subsetting them for genetic ancestry inference. If you are using a custom reference for these steps, you will need to update the csv file to point to the correct files. See [here](https://github.com/powellgenomicslab/scancestry/tree/main/example_input) for examples of how this should be formatted.
 
-#### 2. Run CellSNPlite to call SNPs for the single-cell data.
+#### 2. Run CellSNPlite to call SNPs for the single-cell data
 
 ```
 # Path to Singularity image
@@ -248,7 +248,7 @@ singularity exec \
 	--threads 22
 
 ```
-#### 3. Run GLIMPSE to phase genotypes. 
+#### 3. Run GLIMPSE to phase genotypes
 ```
 # Path to Singularity image
 SIF=/path/to/scancestry_0.2.0.sif
@@ -271,7 +271,7 @@ singularity exec \
 		--threads 22
 
 ```
-#### 4. Perform LD-pruning on phased genotypes with plink.
+#### 4. Perform LD-pruning on phased genotypes with plink
 ```
 # Path to Singularity image
 SIF=/path/to/scancestry_0.2.0.sif
@@ -292,7 +292,7 @@ singularity exec \
 
 
 ```
-#### 5. Run Trace to perform genotype PCA.
+#### 5. Run Trace to perform genotype PCA
 ```
 # Path to Singularity image
 SIF=/path/to/scancestry_0.2.0.sif
@@ -314,7 +314,7 @@ singularity exec \
         --ref-vcf=${REF_VCF} \
         --threads 22
 ```
-#### 6. Estimate ancestry admixture with FastNGSadmix.
+#### 6. Estimate ancestry admixture with FastNGSadmix
 ```
 # Path to Singularity image
 SIF=/path/to/scancestry_0.2.0.sif
@@ -336,7 +336,7 @@ singularity exec \
 		--n-ind=${N_IND} \
 		--threads 22
 ```
-#### 7. Plot PCA results.
+#### 7. Plot PCA results
 ```
 # Path to Singularity image
 SIF=/path/to/scancestry_0.2.0.sif
@@ -360,7 +360,7 @@ singularity exec \
 		--ref-metadata-path ${REF_METADATA_PATH} \
 		--output ${PCA_PLOT_OUTPUT}
 ```
-#### 8. Plot Admixture results.
+#### 8. Plot Admixture results
 ```
 # Path to Singularity image
 SIF=/path/to/scancestry_0.2.0.sif
