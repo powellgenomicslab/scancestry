@@ -155,13 +155,13 @@ singularity exec --bind "${BIND}" "${SIF}" /scancestry/scripts/scancestry.sh "${
 
 ## 🌳 Results
 
-There will be multiple intermediary files after running this pipeline but the files that have the important results are:
+There will be multiple intermediary files produced running this pipeline but the files that have the most important results are:
 - `$OUTDIR/admix/fastNGSadmix/continental_admixture_no_mideast.qopt`: admixture results
 - `$OUTDIR/admix/fastNGSadmix/admix_plot.png`: visualisation of the admixture for this donor
 - `$OUTDIR/pca/trace/superpop_pc10.ProPC.coord`: genetic principal component results
 - `$OUTDIR/pca/trace/pca_plot.png`: visualisation of the first 2 genetic principal components 
 
-Here are the files and figures you will get if you used the test cram file. The figures are relatively self-explanatory:
+Here are the output files and figures you will get if you used the test cram file. The figures are relatively self-explanatory:
 **Left**: genetic principal components of your sample relative to the 1000G and HGDP reference datase
 **Right**: proportion of genome attributed to different genetic ancestral regions based on the reference
 
@@ -175,21 +175,20 @@ Here's an explanation of the files with the results for the admixture and geneti
 
 `$OUTDIR/admix/fastNGSadmix/continental_admixture_no_mideast.qopt`
 
-- Space-separated file that contains the proportion of this samples genome that can be attributed to different ancestral regions
+- Space-delimited file containing the proportion of this samples genome that can be attributed to different ancestral regions
   
-```
-African East_Asian European Indigenous_American Oceanian South_Asian 
-0.0000 0.0000 0.0022 0.0000 0.0000 0.9978
-```
+| African | East_Asian | European | Indigenous_American | Oceanian | South_Asian |
+|---|---|---|---|---|---|
+| 0.0000 | 0.0000 | 0.0022 | 0.0000 | 0.0000 | 0.9978 |
 
 `$OUTDIR/pca/trace/superpop_pc10.ProPC.coord`
 
-- Tab-separated file that contains the principal coponent estimates for this sample
-  
-```
-popID   indivID L       K       t       Z       PC1     PC2     PC3     PC4     PC5     PC6     PC7     PC8     PC9     PC10
-Sample_0        Sample_0        52315   10      0.984602        15.7824 112.185 -25.3542        53.5099 131.52  8.60789 -2.44529     -2.32624        -3.495  -0.774521       -1.31865
-```
+- Tab-delimited file containing the principal coponent estimates for this sample
+
+| popID | indivID | L | K | t | Z | PC1 | PC2 | PC3 | PC4 | PC5 | PC6 | PC7 | PC8 | PC9 | PC10 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Sample_0 | Sample_0 | 52315 | 10 | 0.984602 | 15.7824 | 112.185 | -25.3542 | 53.5099 | 131.52 | 8.60789 | -2.44529 | -2.32624 | -3.495 | -0.774521 | -1.31865 |
+
 
 - **popID**: will always be Sample_0 in the outputs from this pipeline; can be ignored
 - **indivID**: will always be Sample_0 in the outputs from this pipeline; can be ignored
