@@ -6,9 +6,6 @@ Advantages of using scAncestry:
 * Using the provided reference ensures samples analysed in different labs can be directly compared
 * Provides accurate ancestry estimates that are consistent with WGS-based estimates 
 
-<img src="images/flowchart.png" alt="flowchart" height="400"/>
-
-
 ## 🌎 Overview
 
 To run scAncestry, you will need a CRAM or BAM that contains a single sample as well as some reference files that we provide. It uses these files to:
