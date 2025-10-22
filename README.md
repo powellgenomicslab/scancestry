@@ -47,7 +47,7 @@ Due to the large size of the reference dataset (~230Gb), we recommend submitting
 #### Set up Rclone
 To download the data with rclone you will need to configure a remote that is connected to Google Drive. ***This can be any Google Drive account***. If you already have a Google Drive remote configured with rclone, you can use that. Instructions for configuring a Google Drive remote can be found on the [rclone website](https://rclone.org/drive/). 
 
-Please note that if you're on an HPC without access to a web browser you should answer "n" when asked:
+Please note that if you're on an HPC without access to a web browser you should answer `n` when asked:
 
 ```
 Remote config
@@ -90,8 +90,8 @@ wget "https://www.dropbox.com/scl/fi/vdi1yvhavf1va5dcqtkvg/possorted_genome_cram
 ## 🏎️ Quick-start guide
 
 This quick-start guide shows how to run the scAncestry automated workflow, intended to be run with the provided reference dataset, which can be obtained by running the downloader script above.
->![Note]
->scAncestry provides files assuming your data is aligned to hg38. If your data is not aligned to hg38, please realign to the hg38 reference genome.***
+> ![NOTE]
+> scAncestry provides files assuming your data is aligned to hg38. If your data is not aligned to hg38, please realign to the hg38 reference genome.***
 
 ### 1. Preprocess input data.
 
@@ -132,7 +132,8 @@ singularity exec --bind "${BIND}" "${SIF}" samtools index "${CRAM_FILTERED}"
 We provide a [script](https://github.com/powellgenomicslab/scancestry/blob/main/scripts/scancestry.sh) (built into the singularity image) to automatically run scAncestry using the provided reference data, designed to be used in conjunction with the downloader script. 
 We recommend running this with 22 cores with at least 4GB of memory per core for optimal performance. 
 
-Note that the output directory should be different for each input sample/BAM. If you are running multiple samples, you will need to submit this script for each sample separately. The output files will be the same for each sample so you should save each sample to a **different folder**.
+> [!NOTE]
+> The output directory should be different for each input sample/BAM. If you are running multiple samples, you will need to submit this script for each sample separately. The output files will be the same for each sample so you should save each sample to a **different folder**.
 
 ```
 # Path to the location to put the output of scAncestry
