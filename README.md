@@ -260,7 +260,6 @@ singularity exec \
 	--vcf-csv=${VCF_CSV} \
 	--outdir=${CELLSNP_OUTDIR} \
 	--threads 22
-
 ```
 #### 3. Run GLIMPSE to phase genotypes
 ```
@@ -283,7 +282,6 @@ singularity exec \
 		--glimpse-csv=${GLIMPSE_CSV} \
 		--outdir=${GLIMPSE_OUTDIR} \
 		--threads 22
-
 ```
 #### 4. Perform LD-pruning on phased genotypes with plink
 ```
@@ -303,8 +301,6 @@ singularity exec \
 		--phased-vcf-dir=${GLIMPSE_OUTDIR} \
 		--outdir=${PRUNING_OUTDIR} \
 		--threads 22
-
-
 ```
 #### 5. Run Trace to perform genotype PCA
 ```
@@ -393,8 +389,6 @@ singularity exec \
 		--sample-admix-path ${SAMPLE_ADMIX_PATH} \
 		--sample-name ${SAMPLE_NAME} \
 		--output ${ADMIX_PLOT_OUTPUT}
-
-
 ```
 
 
