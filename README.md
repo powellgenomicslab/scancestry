@@ -1,5 +1,6 @@
 # scAncestry
-![Image Version](https://img.shields.io/docker/v/:blakebowen/:scancestry) ![Docker Pulls](https://img.shields.io/docker/pulls/blakebowen/scancestry)
+[![Image Version](https://img.shields.io/docker/v/:blakebowen/:scancestry)](https://img.shields.io/docker/v/blakebowen/scancestry
+) ![Docker Pulls](https://img.shields.io/docker/pulls/blakebowen/scancestry)
 
 Annotates the genetic ancestry of single-cell samples directly from CRAM or BAM files using a reference dataset (HGDP and 1000G). 
 
