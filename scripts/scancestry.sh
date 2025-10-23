@@ -42,7 +42,7 @@ EOF
 
 # Arg parsing ----
 
-VALID_ARGS=$(getopt -o b:r:o:t: --long bam:,reference:,output:,threads: -- "$@")
+VALID_ARGS=$(getopt -o b:r:o:t:h --long bam:,reference:,output:,threads: -- "$@")
 
 if [[ $? -ne 0 ]]; then
     exit 1
