@@ -2,15 +2,15 @@
 [![Docker Image Version (latest by date)](https://img.shields.io/docker/v/blakebowen/scancestry?sort=date)](https://hub.docker.com/repository/docker/blakebowen/scancestry/general) [![Docker Pulls](https://img.shields.io/docker/pulls/blakebowen/scancestry)](https://hub.docker.com/repository/docker/blakebowen/scancestry/general) [![Docker Image Size](https://img.shields.io/docker/image-size/blakebowen/scancestry
 )](https://hub.docker.com/repository/docker/blakebowen/scancestry/general)
 
-***A fast and accurate tool for inferring genetic ancestry from single-cell CRAM or BAM files.***
+**A fast and accurate tool for inferring genetic ancestry from single-cell CRAM or BAM files.**
 scAncestry annotates the genetic ancestry of individual single-cell samples using a built-in reference panel (HGDP + 1000 Genomes).
 
-Core features:
-* ***Per-sample processing*** Genetic ancestry is estimated for each sample individually. New samples can be analyzed and added to a dataset without requiring reprocessing of the entire cohort.
-* ***Standardized Reference Panel:*** Provides a reference dataset built from combining the Human Genome Diversity Project (HGDP) and 1000Genomes (1000G), ensuring reproducible ancestry estimates that can be compared across different studies
-* ***High Accuracy:*** Provides ancestry estimates that are highly consistent with those derived from corresponding whole-genome sequencing (WGS) data.
-* ***Containerized Workflow:**** The tool is fully containerized using Docker and Singularity, which simplifies installation and ensures stable execution on high-performance computing (HPC) systems with minimal dependencies.
-* ***Broadly Applicable*** Works with most single-cell technologies, including scRNA-seq, scATAC-seq, and long-read sequencing.
+#### Core features:
+* **Per-sample processing** Genetic ancestry is estimated for each sample individually. New samples can be analyzed and added to a dataset without requiring reprocessing of the entire cohort.
+* **Standardized Reference Panel:** Provides a reference dataset built from combining the Human Genome Diversity Project (HGDP) and 1000Genomes (1000G), ensuring reproducible ancestry estimates that can be compared across different studies
+* **High Accuracy:** Provides ancestry estimates that are highly consistent with those derived from corresponding whole-genome sequencing (WGS) data.
+* **Containerized Workflow:** The tool is fully containerized using Docker and Singularity, which simplifies installation and ensures stable execution on high-performance computing (HPC) systems with minimal dependencies.
+* **Broadly Applicable** Works with most single-cell technologies, including scRNA-seq, scATAC-seq, and long-read sequencing.
 
 ## 🌎 Overview
 
@@ -52,7 +52,7 @@ scAncestry estimates genetic ancestry using a reference from publicly available 
 Due to the large size of the reference dataset (~230Gb), we recommend submitting this as a job on an HPC. In our experience, this takes ~0.5-1.5 hours.
 
 #### Set up Rclone
-To download the data with rclone you will need to configure a remote that is connected to Google Drive. ***This can be any Google Drive account***. If you already have a Google Drive remote configured with rclone, you can use that. Instructions for configuring a Google Drive remote can be found on the [rclone website](https://rclone.org/drive/). 
+To download the data with rclone you will need to configure a remote that is connected to Google Drive. **This can be any Google Drive account**. If you already have a Google Drive remote configured with rclone, you can use that. Instructions for configuring a Google Drive remote can be found on the [rclone website](https://rclone.org/drive/). 
 
 Please note that if you're on an HPC without access to a web browser you should answer `n` when asked:
 
@@ -98,7 +98,7 @@ wget "https://www.dropbox.com/scl/fi/vdi1yvhavf1va5dcqtkvg/possorted_genome_cram
 
 This quick-start guide shows how to run the scAncestry automated workflow, intended to be run with the provided reference dataset, which can be obtained by running the downloader script above.
 > ![NOTE]
-> scAncestry provides files assuming your data is aligned to hg38. If your data is not aligned to hg38, please realign to the hg38 reference genome.***
+> scAncestry provides files assuming your data is aligned to hg38. If your data is not aligned to hg38, please realign to the hg38 reference genome.**
 
 ### 1. Preprocess input data
 
