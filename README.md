@@ -2,9 +2,9 @@
 [![Docker Image Version (latest by date)](https://img.shields.io/docker/v/blakebowen/scancestry?sort=date)](https://hub.docker.com/repository/docker/blakebowen/scancestry/general) [![Docker Pulls](https://img.shields.io/docker/pulls/blakebowen/scancestry)](https://hub.docker.com/repository/docker/blakebowen/scancestry/general) [![Docker Image Size](https://img.shields.io/docker/image-size/blakebowen/scancestry
 )](https://hub.docker.com/repository/docker/blakebowen/scancestry/general)
 
-**A fast and accurate tool for inferring genetic ancestry from single-cell CRAM or BAM files.**
+**A fast and accurate tool for inferring genetic ancestry from single-cell genomics data.**
 
-scAncestry annotates the genetic ancestry of individual single-cell samples using a built-in reference panel (HGDP + 1000 Genomes).
+scAncestry calculates ancestry principal components and ancestral percentages of individual single-cell samples from single cell CRAM or BAM files using a built-in reference panel (HGDP + 1000 Genomes). 
 
 #### Core features:
 * **Per-sample processing:** Genetic ancestry is estimated for each sample individually. New samples can be analyzed and added to a dataset without requiring reprocessing of the entire cohort.
