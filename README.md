@@ -26,11 +26,17 @@ To run scAncestry, you will need a CRAM or BAM that contains a single sample as 
 
 <img src="images/flowchart.png" alt="flowchart" height="400"/>
 
+## 🤖 System requirements
 scAncestry will run best on a High-Performance Computing (HPC) system. This is due to two reasons:
 
-1. It requires a large reference dataset (~230Gb), which will need to be downloaded.
-2. It has been optimised to run on 22 parallel cores and will therefore be much faster on an HPC than a personal computer.
+1. It requires a large reference dataset (~230Gb), which will need to be downloaded and kept on system storage. 
+2. It has been optimised to run on 22 parallel cores and will therefore be much faster on an HPC than a personal computer with below 22 core.
 
+| Input BAM size (GB) | Time | Memory usage | NCPUS |
+| :--- | :--- | :--- | :--- |
+| 1.60 | 0:45:42 | 82.8GB | 22 |
+| 120 | 0:56:13 | 116.22GB | 22 |
+| 370 | 7:41:08 | 179.4GB | 22 |
 
 ## 📦 Dependencies
 
