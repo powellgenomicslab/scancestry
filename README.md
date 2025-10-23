@@ -8,10 +8,10 @@ scAncestry annotates the genetic ancestry of individual single-cell samples usin
 
 #### Core features:
 * **Per-sample processing:** Genetic ancestry is estimated for each sample individually. New samples can be analyzed and added to a dataset without requiring reprocessing of the entire cohort.
-* **Standardized Reference Panel:** Provides a reference dataset built from combining the Human Genome Diversity Project (HGDP) and 1000Genomes (1000G), ensuring reproducible ancestry estimates that can be compared across different studies
-* **High Accuracy:** Provides ancestry estimates that are highly consistent with those derived from corresponding whole-genome sequencing (WGS) data.
-* **Containerized Workflow:** The tool is fully containerized using Docker and Singularity, which simplifies installation and ensures stable execution on high-performance computing (HPC) systems with minimal dependencies.
-* **Broadly Applicable:** Works with most single-cell technologies, including scRNA-seq, scATAC-seq, and long-read sequencing.
+* **Standardized reference panel:** Provides a reference dataset built from combining the Human Genome Diversity Project (HGDP) and 1000Genomes (1000G), ensuring reproducible ancestry estimates that can be compared across different studies
+* **High accuracy:** Provides ancestry estimates that are highly consistent with those derived from corresponding whole-genome sequencing (WGS) data.
+* **Containerized workflow:** The tool is fully containerized using Docker and Singularity, which simplifies installation and ensures stable execution on high-performance computing (HPC) systems with minimal dependencies.
+* **Broadly applicable:** Works with most single-cell technologies, including scRNA-seq, scATAC-seq, and long-read sequencing.
 
 ## 🌎 Overview
 
