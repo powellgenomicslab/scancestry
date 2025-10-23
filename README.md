@@ -3,6 +3,7 @@
 )](https://hub.docker.com/repository/docker/blakebowen/scancestry/general)
 
 **A fast and accurate tool for inferring genetic ancestry from single-cell CRAM or BAM files.**
+
 scAncestry annotates the genetic ancestry of individual single-cell samples using a built-in reference panel (HGDP + 1000 Genomes).
 
 #### Core features:
