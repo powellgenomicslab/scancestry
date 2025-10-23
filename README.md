@@ -5,7 +5,7 @@
 
 **A fast and accurate tool for inferring genetic ancestry from single-cell genomics data.**
 
-scAncestry calculates ancestry principal components and ancestral percentages of individual single-cell samples from single cell CRAM or BAM files using a built-in reference panel (HGDP + 1000 Genomes). 
+scAncestry calculates ancestry principal components and admixture percentages of individual single-cell samples from single cell CRAM or BAM files using a built-in reference panel (HGDP + 1000 Genomes). 
 
 #### Core features:
 * **Per-sample processing:** Genetic ancestry is estimated for each sample individually. New samples can be analyzed and added to a dataset without requiring reprocessing of the entire cohort.
