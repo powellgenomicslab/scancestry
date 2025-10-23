@@ -35,7 +35,7 @@ scAncestry will run best on a High-Performance Computing (HPC) system. This is d
 
 ### 1. Install the singularity image
 ```
-singularity pull scancestry_0.2.0.sif docker://drneavin/scancestry:0.2.0
+singularity pull scancestry_dev.sif docker://blakebowen/scancestry:dev
 ```
 
 If you do not have access or the ability to use [singularity](https://docs.sylabs.io/guides/3.5/user-guide/introduction.html), please open an issue or contact us and we will do our best to assist with a solution.
