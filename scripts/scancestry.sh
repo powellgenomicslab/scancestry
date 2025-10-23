@@ -1,8 +1,4 @@
-# arguments
-BAM=$1
-REF_DATA_DIR=$2
-OUTDIR=$3
-THREADS=$4
+#!/bin/bash
 
 # NOTES // future development : Might be better of refactoring this script run within singularity image, rather than running it on the host shell
 # that way, users can just download the SIF file containing the script, rather than downloading the script from the github... 
@@ -20,7 +16,74 @@ THREADS=$4
 # [] add restart from middle if intermediary files present
 # [] new script to compute QC stats and compile qc report for sample 
 
-mkdir -p ${OUTDIR}
+
+
+# arguments
+# BAM=$1
+# REF_DATA_DIR=$2
+# OUTDIR=$3
+# THREADS=$4
+
+# Arg parsing ----
+
+VALID_ARGS=$(getopt -o b:r:o:t: --long bam:,reference:,output:,threads: -- "$@")
+
+if [[ $? -ne 0 ]]; then
+    exit 1
+fi 
+
+eval set -- "$VALID_ARGS"
+while [ : ]; do
+    case "$1" in
+        -h | --help)
+        echo "THIS IS THE HELP DOC"
+        exit 0
+        ;;
+        -b | --bam)
+            echo "lalala"
+            BAM=$2
+            shift 2
+            ;;
+        -r | --reference)
+            REF_DATA_DIR=$2
+            shift 2
+            ;;
+        -o | --output)
+            OUTDIR=$2
+            shift 2
+            ;;
+        -t | --threads)
+            THREADS=$2 
+            shift 2
+            ;;
+        --) 
+            shift 
+            break 
+            ;;
+        *)  
+            echo "Error: Unknown option $1" >&2
+            exit 1
+        ;;
+    esac
+done
+
+# -h | --help)
+#     echo "THIS IS THE HELP DOC"
+#     exit 0
+#     ;;
+
+echo "VALID_ARGS: $VALID_ARGS"
+echo "
+Provided arguments: 
+    --bam ${BAM} 
+    --reference ${REF_DATA_DIR} 
+    --output ${OUTDIR} 
+    --threads ${THREADS} 
+"
+exit 0 
+    
+
+# Arg validation ---- 
 
 if [ ! -f ${BAM} ]; then
     echo "Error: BAM file not found at ${BAM}"
@@ -39,7 +102,10 @@ if [ ! -f ${SIF} ]; then
     exit 1
 fi
 
-# reference data paths
+
+mkdir -p ${OUTDIR}
+
+# Configure reference data paths ---- 
 
 VCF_CSV_GLIMPSE=${REF_DATA_DIR}/chr_vcf_locations_glimpse.csv # path to vcfs used by drew's pipline for phasing ; contains sample genotypes for 300k samples 
 GLIMPSE_CSV=${REF_DATA_DIR}/glimpse_chunks.csv
@@ -50,7 +116,7 @@ REF_FREQ=${REF_DATA_DIR}/gnomad.genomes.v3.1.2.hgdp_tgp.phased_rare_snps.ancestr
 N_IND=${REF_DATA_DIR}/gnomad.genomes.v3.1.2.hgdp_tgp.phased_rare_snps.ancestry.miss0.05_updated_ids.nInd
 SAMPLE_NAME=`basename ${OUTDIR}`
 
-# check that the above files exist
+# check that the reference files exist ----
 
 if [ ! -f ${VCF_CSV_GLIMPSE} ]; then
     echo "Error: VCF CSV for GLIMPSE not found at ${VCF_CSV_GLIMPSE}"
@@ -81,7 +147,8 @@ if [ ! -f ${N_IND} ]; then
     exit 1
 fi
 
-# chose correct cellsnp reference based on BAM file notation style 
+# chose correct cellsnp reference based on BAM file notation style ----
+
 if $(samtools view ${BAM} | head -n 1 | awk '{print $3}' | grep -q 'chr')
 then
     echo "BAM file is using UCSC (chr) notation"
