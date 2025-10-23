@@ -1,13 +1,16 @@
-# scAncestry
+# 🧬 scAncestry
 [![Docker Image Version (latest by date)](https://img.shields.io/docker/v/blakebowen/scancestry?sort=date)](https://hub.docker.com/repository/docker/blakebowen/scancestry/general) [![Docker Pulls](https://img.shields.io/docker/pulls/blakebowen/scancestry)](https://hub.docker.com/repository/docker/blakebowen/scancestry/general) [![Docker Image Size](https://img.shields.io/docker/image-size/blakebowen/scancestry
 )](https://hub.docker.com/repository/docker/blakebowen/scancestry/general)
 
-Annotates the genetic ancestry of single-cell samples directly from CRAM or BAM files using a reference dataset (HGDP and 1000G). 
+***A fast and accurate tool for inferring genetic ancestry from single-cell CRAM or BAM files.***
+scAncestry annotates the genetic ancestry of individual single-cell samples using a built-in reference panel (HGDP + 1000 Genomes).
 
-Advantages of using scAncestry:
-* Genetic ancestry can be estimated for each sample individually - No reprocessing necessary if new samples are received
-* Using the provided reference ensures samples analysed in different labs can be directly compared
-* Provides accurate ancestry estimates that are consistent with WGS-based estimates 
+Core features:
+* ***Per-sample processing*** Genetic ancestry is estimated for each sample individually. New samples can be analyzed and added to a dataset without requiring reprocessing of the entire cohort.
+* ***Standardized Reference Panel:*** Provides a reference dataset built from combining the Human Genome Diversity Project (HGDP) and 1000Genomes (1000G), ensuring reproducible ancestry estimates that can be compared across different studies
+* ***High Accuracy:*** Provides ancestry estimates that are highly consistent with those derived from corresponding whole-genome sequencing (WGS) data.
+* ***Containerized Workflow:**** The tool is fully containerized using Docker and Singularity, which simplifies installation and ensures stable execution on high-performance computing (HPC) systems with minimal dependencies.
+* ***Broadly Applicable*** Works with most single-cell technologies, including scRNA-seq, scATAC-seq, and long-read sequencing.
 
 ## 🌎 Overview
 
