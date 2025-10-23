@@ -32,11 +32,13 @@ scAncestry will run best on a High-Performance Computing (HPC) system. This is d
 1. It requires a large reference dataset (~230Gb), which will need to be downloaded and kept on system storage. 
 2. It has been optimised to run on 22 parallel cores and will therefore be much faster on an HPC than a personal computer with below 22 cores.
 
-| Input BAM size (GB) | Time | Memory usage | NCPUS |
+This table details how much time and memory is used to run scAncestry on some different sized input BAM files. 
+
+| Input BAM size (GB) | Time (hours:mins:seconds) | Memory usage | Number of cores used |
 | :--- | :--- | :--- | :--- |
-| 1.60 | 0:45:42 | 82.8GB | 22 |
-| 120 | 0:56:13 | 116.22GB | 22 |
-| 370 | 7:41:08 | 179.4GB | 22 |
+| 1.6 | 0:45:42 | 82.8GB | 22 |
+| 12 | 0:56:13 | 116.22GB | 22 |
+| 37 | 7:41:08 | 179.4GB | 22 |
 
 ## 📦 Dependencies
 
