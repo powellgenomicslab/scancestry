@@ -1,4 +1,4 @@
-<img src="images/logo_v1.png" alt="flowchart" height="50"/>
+<img src="images/logo_v1.png" alt="flowchart" height="75"/>
 
 [![Docker Image Version (latest by date)](https://img.shields.io/docker/v/blakebowen/scancestry?sort=date)](https://hub.docker.com/repository/docker/blakebowen/scancestry/general) [![Docker Pulls](https://img.shields.io/docker/pulls/blakebowen/scancestry)](https://hub.docker.com/repository/docker/blakebowen/scancestry/general) [![Docker Image Size](https://img.shields.io/docker/image-size/blakebowen/scancestry
 )](https://hub.docker.com/repository/docker/blakebowen/scancestry/general)
@@ -61,6 +61,9 @@ If you do not have access or the ability to use [singularity](https://docs.sylab
 scAncestry estimates genetic ancestry using a reference from publicly available data (HGDP + 1000 Genomes) which we've made available in this [Google Drive folder](https://drive.google.com/drive/folders/1I2w7bqsPyPioAHf1S_fen6INXHJVtHlJ). We've provided a downloader script to automatically download and configure the reference dataset (instructions below). 
 Due to the large size of the reference dataset (~230Gb), we recommend submitting this as a job on an HPC. In our experience, this takes ~0.5-1.5 hours.
 
+> [!NOTE]
+> The scAncestry reference is based on the hg38 reference genome. If your data is not aligned to hg38, please realign to the hg38 reference genome to ensure compatibility with the reference dataset.
+
 #### Set up Rclone
 To download the data with rclone you will need to configure a remote that is connected to Google Drive. **This can be any Google Drive account**. If you already have a Google Drive remote configured with rclone, you can use that. Instructions for configuring a Google Drive remote can be found on the [rclone website](https://rclone.org/drive/). 
 
@@ -106,12 +109,9 @@ wget "https://www.dropbox.com/scl/fi/vdi1yvhavf1va5dcqtkvg/possorted_genome_cram
 
 ## 🏎️ Quick-start guide
 
-This quick-start guide shows how to run the scAncestry automated workflow, intended to be run with the provided reference dataset, which can be obtained by running the downloader script above.
+This quick-start guide shows how to run the scAncestry automated workflow, intended to be run with the provided reference dataset, which can be obtained by running the downloader script above. Please ensure your data is aligned to the hg38 reference genome if you wish to use the provided reference.
 
-> [!NOTE]
-> scAncestry provides files assuming your data is aligned to hg38. If your data is not aligned to hg38, please realign to the hg38 reference genome.
-
-### 1. Preprocess input data
+### 1. Preprocess input data 
 
 scAncestry takes as input a scRNA-seq BAM (or CRAM) file for one sample. Prior to running scAncestry, we strongly recommend to filter the input BAM/CRAM on edit distance between read and reference (NM<3), or alternatively on number of mismatching reads between read and reference (nM<3).
 
