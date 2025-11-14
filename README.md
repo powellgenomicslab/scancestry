@@ -49,7 +49,7 @@ This table details how much time and memory is used to run scAncestry on some di
 
 ### 1. Install the singularity image
 ```
-singularity pull scancestry_dev.sif docker://blakebowen/scancestry:dev
+singularity pull scancestry_0.2.1.sif docker://blakebowen/scancestry:0.2.1
 ```
 
 If you do not have access or the ability to use [singularity](https://docs.sylabs.io/guides/3.5/user-guide/introduction.html), please open an issue or contact us and we will do our best to assist with a solution.
@@ -167,7 +167,7 @@ THREADS=22
 
 CRAM_FILTERED=/path/to/data/SAMPLE1_chr_filtered.cram
 
-singularity exec --bind "${BIND}" "${SIF}" /scancestry/scripts/scancestry.sh "${CRAM_FILTERED}" "${REF_DATA_DIR}" "${OUTDIR}" "${THREADS}"
+singularity exec --bind "${BIND}" "${SIF}" /scancestry/scripts/scancestry.sh --bam "${CRAM_FILTERED}" --reference "${REF_DATA_DIR}" --output "${OUTDIR}" --threads "${THREADS}"
 
 ```
 
