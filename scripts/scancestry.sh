@@ -1,26 +1,19 @@
 #!/bin/bash
 
 # TODOs:
-<<<<<<< HEAD
 
-=======
->>>>>>> 5b24cd02fafb3834a8991e9b1abab2e07feca83a
 # [x] enhance arg parsing including named arguments instead of positional
 # [x] add in help message explaining usage and each argument  
 # [] enhance the file cleanup and intermediate folder cleanup?
 # [] put the final output files in more obvious 'output' directory 
 # [] add checking for correct running between each command
 # [] add restart from middle if intermediary files present
-<<<<<<< HEAD
 # [x] new script to compute QC stats and compile qc report for sample 
-=======
-# [] new script to compute QC stats and compile qc report for sample 
 
 # Set default argument values ----
 
 # Set default value and initialize required variables
 THREADS=22
->>>>>>> 5b24cd02fafb3834a8991e9b1abab2e07feca83a
 
 # Function to display help message ----
 
@@ -50,7 +43,7 @@ EOF
 
 # Arg parsing ----
 
-VALID_ARGS=$(getopt -o b:r:o:t:h --long bam:,reference:,output:,threads: -- "$@")
+VALID_ARGS=$(getopt -o b:r:o:t:h --long bam:,reference:,output:,threads:,help -- "$@")
 
 if [[ $? -ne 0 ]]; then
     exit 1
