@@ -8,15 +8,13 @@
 
 # TODOs:
 
-# [] enhance arg parsing including named arguments instead of positional
-# [] add in help message explaining usage and each argument  
+# [x] enhance arg parsing including named arguments instead of positional
+# [x] add in help message explaining usage and each argument  
 # [] enhance the file cleanup and intermediate folder cleanup?
 # [] put the final output files in more obvious 'output' directory 
 # [] add checking for correct running between each command
 # [] add restart from middle if intermediary files present
-# [] new script to compute QC stats and compile qc report for sample 
-
-
+# [x] new script to compute QC stats and compile qc report for sample 
 
 # arguments
 # BAM=$1
@@ -217,7 +215,6 @@ python /scancestry/scripts/05_estimate_admixture.py \
 		--ref-freq=${REF_FREQ} \
 		--n-ind=${N_IND} \
 		--threads 22
-
 
 # 6. Plot PCA
 
