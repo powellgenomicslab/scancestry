@@ -7,7 +7,6 @@ from functools import wraps
 
 # Argument validation ----
 
-
 def validate_file(file_path, arg_name):
     """Check if the provided file path exists."""
     if not os.path.isfile(file_path):

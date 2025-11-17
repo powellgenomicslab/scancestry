@@ -15,7 +15,7 @@ from utility_functions import (
 )
 from timeit import default_timer as timer
 import datetime
-
+from logger import logger as log
 
 def parse_arguments():
     parser = argparse.ArgumentParser(

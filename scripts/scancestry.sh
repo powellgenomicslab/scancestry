@@ -49,6 +49,7 @@ if [[ $? -ne 0 ]]; then
     exit 1
 fi 
 
+# NOTE: there is an issue with this - currently does not print the show_help when an unknown option is encountered 
 eval set -- "$VALID_ARGS"
 while [ : ]; do
     case "$1" in
@@ -76,7 +77,7 @@ while [ : ]; do
             shift 
             break 
             ;;
-        *)  
+        *) 
             echo "Error: Unknown option $1" >&2
             show_help
             exit 1
