@@ -1,45 +1,136 @@
-# arguments
-BAM=$1
-REF_DATA_DIR=$2
-OUTDIR=$3
-THREADS=$4
-
-# NOTES // future development : Might be better of refactoring this script run within singularity image, rather than running it on the host shell
-# that way, users can just download the SIF file containing the script, rather than downloading the script from the github... 
-# eg. 
-# users could just run singularity --bind <bindpaths> exec scancestry.sif /scancestry/scripts/scancestry.sh <args>
-# same goes for download script
+#!/bin/bash
 
 # TODOs:
 
-# [] enhance arg parsing including named arguments instead of positional
-# [] add in help message explaining usage and each argument  
+# [x] enhance arg parsing including named arguments instead of positional
+# [x] add in help message explaining usage and each argument  
 # [] enhance the file cleanup and intermediate folder cleanup?
 # [] put the final output files in more obvious 'output' directory 
 # [] add checking for correct running between each command
 # [] add restart from middle if intermediary files present
-# [] new script to compute QC stats and compile qc report for sample 
+# [x] new script to compute QC stats and compile qc report for sample 
 
-mkdir -p ${OUTDIR}
+# Set default argument values ----
+
+# Set default value and initialize required variables
+THREADS=22
+
+# Function to display help message ----
+
+show_help() {
+    cat << EOF
+Usage: $(basename "$0") [OPTIONS]
+
+Description:
+    scAncestry calculates ancestry principal components and admixture percentages of 
+    individual samples from single-cell CRAM or BAM files using a built-in reference panel.
+
+Required Arguments:
+    -b, --bam FILE          Path to BAM file
+    -r, --reference DIR     Path to reference data directory
+    -o, --output DIR        Path to output directory
+   
+Optional Arguments:
+    -t, --threads NUM       Number of threads to use (default: 22)
+    -h, --help              Show this help message and exit
+
+Examples:
+    $(basename "$0") -b sample.bam -r /ref/data -o /output -t 8
+    $(basename "$0") --bam sample.bam --reference /ref/data --output /output --threads 22
+
+EOF
+}
+
+# Arg parsing ----
+
+VALID_ARGS=$(getopt -o b:r:o:t:h --long bam:,reference:,output:,threads:,help -- "$@")
+
+if [[ $? -ne 0 ]]; then
+    exit 1
+fi 
+
+eval set -- "$VALID_ARGS"
+while [ : ]; do
+    case "$1" in
+        -h | --help)
+        show_help
+        exit 0
+        ;;
+        -b | --bam)
+            BAM=$2
+            shift 2
+            ;;
+        -r | --reference)
+            REF_DATA_DIR=$2
+            shift 2
+            ;;
+        -o | --output)
+            OUTDIR=$2
+            shift 2
+            ;;
+        -t | --threads)
+            THREADS=$2 
+            shift 2
+            ;;
+        --) 
+            shift 
+            break 
+            ;;
+        *)  
+            echo "Error: Unknown option $1" >&2
+            show_help
+            exit 1
+        ;;
+    esac
+done
+
+# Check required arguments are actually provided ----
+
+if [[ -z "$BAM" ]]; then
+    echo "Error: --bam argument is required" >&2
+    show_help
+    exit 1
+fi
+
+if [[ -z "$REF_DATA_DIR" ]]; then
+    echo "Error: --reference argument is required" >&2
+    show_help
+    exit 1
+fi
+
+if [[ -z "$OUTDIR" ]]; then
+    echo "Error: --output argument is required" >&2
+    show_help
+    exit 1
+fi
+
+echo "
+Provided arguments:
+    --bam ${BAM}
+    --reference ${REF_DATA_DIR}
+    --output ${OUTDIR}
+    --threads ${THREADS}
+"
+
+# Arg validation ---- 
 
 if [ ! -f ${BAM} ]; then
-    echo "Error: BAM file not found at ${BAM}"
+    echo "Error: BAM file not found at provided location: ${BAM}"
     exit 1
 fi
 if [ ! -f ${BAM}.crai ] && [ ! -f ${BAM}.bai ]; then
-    echo "Error: BAM index file not found at ${BAM}.bai"
+    echo "Error: BAM index file not found at provided location: ${BAM}.bai"
     exit 1
 fi
 if [ ! -d ${REF_DATA_DIR} ]; then
-    echo "Error: Reference data directory not found at ${REF_DATA_DIR}"
-    exit 1
-fi
-if [ ! -f ${SIF} ]; then
-    echo "Error: Singularity image not found at ${SIF}"
+    echo "Error: Reference data directory not found at provided location: ${REF_DATA_DIR}"
     exit 1
 fi
 
-# reference data paths
+
+mkdir -p ${OUTDIR}
+
+# Configure reference data paths ---- 
 
 VCF_CSV_GLIMPSE=${REF_DATA_DIR}/chr_vcf_locations_glimpse.csv # path to vcfs used by drew's pipline for phasing ; contains sample genotypes for 300k samples 
 GLIMPSE_CSV=${REF_DATA_DIR}/glimpse_chunks.csv
@@ -50,38 +141,46 @@ REF_FREQ=${REF_DATA_DIR}/gnomad.genomes.v3.1.2.hgdp_tgp.phased_rare_snps.ancestr
 N_IND=${REF_DATA_DIR}/gnomad.genomes.v3.1.2.hgdp_tgp.phased_rare_snps.ancestry.miss0.05_updated_ids.nInd
 SAMPLE_NAME=`basename ${OUTDIR}`
 
-# check that the above files exist
+# check that the reference files exist ----
 
 if [ ! -f ${VCF_CSV_GLIMPSE} ]; then
-    echo "Error: VCF CSV for GLIMPSE not found at ${VCF_CSV_GLIMPSE}"
+    echo "Error: Reference directory is missing VCF CSV for GLIMPSE, expected location: ${VCF_CSV_GLIMPSE}
+    Please ensure that the reference dataset was downloaded and configured correctly."
     exit 1
 fi  
 if [ ! -f ${GLIMPSE_CSV} ]; then
-    echo "Error: GLIMPSE CSV not found at ${GLIMPSE_CSV}"
+    echo "Error: Reference directory is missing GLIMPSE CSV, expected location: ${GLIMPSE_CSV}
+    Please ensure that the reference dataset was downloaded and configured correctly."
     exit 1
 fi
 if [ ! -f ${REF_VCF} ]; then
-    echo "Error: Reference VCF not found at ${REF_VCF}"
+    echo "Error: Reference directory is missing reference VCF, expected location: ${REF_VCF}
+    Please ensure that the reference dataset was downloaded and configured correctly."
     exit 1
 fi
 if [ ! -f ${REF_COORD} ]; then
-    echo "Error: Reference PCA coordinates not found at ${REF_COORD}"
+    echo "Error: Reference directory is missing reference PCA coordinates, expected location:${REF_COORD}
+    Please ensure that the reference dataset was downloaded and configured correctly."
     exit 1
 fi
 if [ ! -f ${REF_GENO} ]; then
-    echo "Error: Reference genotype file not found at ${REF_GENO}"
+    echo "Error: Reference directory is missing reference genotype file, expected location: ${REF_GENO}
+    Please ensure that the reference dataset was downloaded and configured correctly."
     exit 1
 fi
 if [ ! -f ${REF_FREQ} ]; then
-    echo "Error: Reference frequency file not found at ${REF_FREQ}"
+    echo "Error: Reference directory is missing reference frequency file, expected location: ${REF_FREQ}
+    Please ensure that the reference dataset was downloaded and configured correctly."
     exit 1
 fi
 if [ ! -f ${N_IND} ]; then
-    echo "Error: Reference number of individuals file not found at ${N_IND}"
+    echo "Error: Reference directory is missing reference number of individuals file, expected location: ${N_IND} 
+    Please ensure that the reference dataset was downloaded and configured correctly."
     exit 1
 fi
 
-# chose correct cellsnp reference based on BAM file notation style 
+# Use correct cellsnp reference based on BAM file notation style ----
+
 if $(samtools view ${BAM} | head -n 1 | awk '{print $3}' | grep -q 'chr')
 then
     echo "BAM file is using UCSC (chr) notation"
@@ -150,7 +249,6 @@ python /scancestry/scripts/05_estimate_admixture.py \
 		--ref-freq=${REF_FREQ} \
 		--n-ind=${N_IND} \
 		--threads 22
-
 
 # 6. Plot PCA
 
