@@ -218,7 +218,7 @@ Here's an explanation of the files with the results for the admixture and geneti
 `$OUTDIR/qc_report.tsv`
 
 - .txt file describing key quality control metrics, and whether these pass our recommended thresholds
-- For robust PCA estimates, we typically recommend at least 20,000 loci overlapping between the sample and Procrustes Similarity score above 0.9815
+- For robust PCA estimates, we typically recommend at least 20,000 loci overlapping between the sample and reference, as well as Procrustes Similarity score above 0.9815
 
 ```
 Number of variants called by cellsnp-lite:	9345566
