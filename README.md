@@ -215,6 +215,20 @@ Here's an explanation of the files with the results for the admixture and geneti
 - **Z**: Reflects if the individual's genetic ancestry is represented in the reference PC map; large Z indicates the samples genetic ancestry might not  be represented in the reference dataset
 - **PC1 to PC10**: The estimate of the samples location across 10 PCs
 
+`$OUTDIR/qc_report.tsv`
+
+- .txt file describing key quality control metrics, and whether these pass our recommended thresholds
+- For robust PCA estimates, we typically recommend at least 20,000 loci overlapping between the sample and Procrustes Similarity score above 0.9815
+
+```
+Number of variants called by cellsnp-lite:	9345566
+Number of pruned variants used for Admixture estimation:	1158589
+PCA number of overlapping loci (L):	52315
+PCA number of overlapping loci (L) > 20000 (False = poor quality):	True
+PCA Procrustes similarity score (t):	0.984602
+PCA Procrustes similarity score (t) > 0.9815 (False = poor quality):	True
+```
+
 In the future, we hope to implement a script that will combine results from multiple samples into one figure each for admixture and PCs. In the meantime, please let us know if you would like some assistance doing this manually.
 
 ## Citation
