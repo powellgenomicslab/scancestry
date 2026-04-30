@@ -30,7 +30,6 @@ def parse_arguments():
 
     return parser.parse_args()
 
-# outdir="/g/data/ei56/bb3762/data/scancestry/run_scripts/martin_results/output/"
 # get the number of variants called by cellsnp-lite 
 def get_n_variants_cellsnplite(outdir:str, chrom:str) -> int:
     """get number of variants called for a single chromosome from the cellsnp-lite output vcf
