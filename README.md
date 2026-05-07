@@ -49,7 +49,7 @@ This table details how much time and memory is used to run scAncestry on some di
 
 ### 1. Install the singularity image
 ```
-singularity pull scancestry_0.2.1.sif docker://blakebowen/scancestry:0.2.1
+singularity pull scancestry_0.2.2.sif docker://blakebowen/scancestry:0.2.2
 ```
 
 If you do not have access or the ability to use [singularity](https://docs.sylabs.io/guides/3.5/user-guide/introduction.html), please open an issue or contact us and we will do our best to assist with a solution.
@@ -87,7 +87,7 @@ The script takes in three positional arguments:
 ```
 # Set up file and directory variables
 REF_DATA_DIR=/path/to/ref_data # path to the directory where you downloaded and configured the reference
-SIF=/path/to/scancestry_0.2.0.sif # path to the downloaded singularity image
+SIF=/path/to/scancestry_0.2.2.sif # path to the downloaded singularity image
 BIND=/path # top directory to bind that has all files below it
 
 RCLONE=`which rclone`
@@ -120,12 +120,12 @@ To run this step, you will need a reference genome fasta file. It's easiest if y
 <details>
 <summary><b>How to check if your BAM/CRAM contains NM or nM tags</b></summary>
 <br>Depending on which aligner was used, you CRAM/BAM may not contain the NM tag. The If this is the case, we suggest using the nM tag, an alternative metric which will provide a similar quality filter for alignments.<br><br>
-<pre>BIND=/path<br>SIF=/path/to/scancestry_0.2.0.sif<br>FASTA=/path/to/refdata-cellranger-GRCh38-2020-A/fasta/genome.fa<br>CRAM=/path/to/data/possorted_genome_cram.cram<br><br># This command will check if the CRAM contains the NM tag<br># If the NM tag is present, this will print alignments to the standard output<br># if the NM tag is not present, nothing will be printed<br>singularity exec --bind "${BIND}" "${SIF}" samtools view -T "${FASTA}" "${CRAM}" | head -n100 | grep "NM:i"<br><br># Similarly, this command will print alignments to standard output if they contain the nM tag<br># if the nM tag is not present, nothing will be printed <br>singularity exec --bind "${BIND}" "${SIF}" samtools view -T "${FASTA}" "${CRAM}" | head -n100 | grep "nM:i" <\pre>
+<pre>BIND=/path<br>SIF=/path/to/scancestry_0.2.2.sif<br>FASTA=/path/to/refdata-cellranger-GRCh38-2020-A/fasta/genome.fa<br>CRAM=/path/to/data/possorted_genome_cram.cram<br><br># This command will check if the CRAM contains the NM tag<br># If the NM tag is present, this will print alignments to the standard output<br># if the NM tag is not present, nothing will be printed<br>singularity exec --bind "${BIND}" "${SIF}" samtools view -T "${FASTA}" "${CRAM}" | head -n100 | grep "NM:i"<br><br># Similarly, this command will print alignments to standard output if they contain the nM tag<br># if the nM tag is not present, nothing will be printed <br>singularity exec --bind "${BIND}" "${SIF}" samtools view -T "${FASTA}" "${CRAM}" | head -n100 | grep "nM:i" <\pre>
 </details>
 
 ```
 # Path to Singularity image
-SIF=/path/to/scancestry_0.2.0.sif
+SIF=/path/to/scancestry_0.2.2.sif
 
 # path to bind - singularity only binds the folder (and downstream folders) where you are running a command, if files are in another location, it won't be able to find them unless you provide an upstream folder to bind. We typically bind the parent folder where all our downstream files are but you can bind multipled folders if necessary
 BIND=/path
@@ -159,7 +159,7 @@ OUTDIR=/path/to/outdir/sample1
 REF_DATA_DIR=/path/to/ref_data
 
 # Path to Singularity image
-SIF=/path/to/scancestry_0.2.0.sif
+SIF=/path/to/scancestry_0.2.2.sif
 
 # Number of parallel processes to use, please ensure your session has access to this many processors
 # scAncestry processes each chromosome in parallel, currently there is no performance benefit to using > 22 threads 
@@ -261,7 +261,7 @@ scAncestry uses two csv files to indicate the paths that will be used for the re
 
 ```
 # Path to Singularity image
-SIF=/path/to/scancestry_0.2.0.sif
+SIF=/path/to/scancestry_0.2.2.sif
 
 # path to bind - singularity only binds the folder (and downstream folders) where you are running a command, if files are in another location, it won't be able to find them unless you provide an upstream folder to bind. We typically bind the parent folder where all our downstream files are but you can bind multipled folders if necessary
 BIND=/path
@@ -281,7 +281,7 @@ singularity exec \
 #### 3. Run GLIMPSE to phase genotypes
 ```
 # Path to Singularity image
-SIF=/path/to/scancestry_0.2.0.sif
+SIF=/path/to/scancestry_0.2.2.sif
 
 # path to bind - singularity only binds the folder (and downstream folders) where you are running a command, if files are in another location, it won't be able to find them unless you provide an upstream folder to bind. We typically bind the parent folder where all our downstream files are but you can bind multipled folders if necessary
 BIND=/path
@@ -303,7 +303,7 @@ singularity exec \
 #### 4. Perform LD-pruning on phased genotypes with plink
 ```
 # Path to Singularity image
-SIF=/path/to/scancestry_0.2.0.sif
+SIF=/path/to/scancestry_0.2.2.sif
 
 # path to bind - singularity only binds the folder (and downstream folders) where you are running a command, if files are in another location, it won't be able to find them unless you provide an upstream folder to bind. We typically bind the parent folder where all our downstream files are but you can bind multipled folders if necessary
 BIND=/path
@@ -322,7 +322,7 @@ singularity exec \
 #### 5. Run Trace to perform genotype PCA
 ```
 # Path to Singularity image
-SIF=/path/to/scancestry_0.2.0.sif
+SIF=/path/to/scancestry_0.2.2.sif
 
 # path to bind - singularity only binds the folder (and downstream folders) where you are running a command, if files are in another location, it won't be able to find them unless you provide an upstream folder to bind. We typically bind the parent folder where all our downstream files are but you can bind multipled folders if necessary
 BIND=/path
@@ -344,7 +344,7 @@ singularity exec \
 #### 6. Estimate ancestry admixture with FastNGSadmix
 ```
 # Path to Singularity image
-SIF=/path/to/scancestry_0.2.0.sif
+SIF=/path/to/scancestry_0.2.2.sif
 
 # path to bind - singularity only binds the folder (and downstream folders) where you are running a command, if files are in another location, it won't be able to find them unless you provide an upstream folder to bind. We typically bind the parent folder where all our downstream files are but you can bind multipled folders if necessary
 BIND=/path
@@ -366,7 +366,7 @@ singularity exec \
 #### 7. Plot PCA results
 ```
 # Path to Singularity image
-SIF=/path/to/scancestry_0.2.0.sif
+SIF=/path/to/scancestry_0.2.2.sif
 
 # path to bind - singularity only binds the folder (and downstream folders) where you are running a command, if files are in another location, it won't be able to find them unless you provide an upstream folder to bind. We typically bind the parent folder where all our downstream files are but you can bind multipled folders if necessary
 BIND=/path
@@ -390,7 +390,7 @@ singularity exec \
 #### 8. Plot Admixture results
 ```
 # Path to Singularity image
-SIF=/path/to/scancestry_0.2.0.sif
+SIF=/path/to/scancestry_0.2.2.sif
 
 # path to bind - singularity only binds the folder (and downstream folders) where you are running a command, if files are in another location, it won't be able to find them unless you provide an upstream folder to bind. We typically bind the parent folder where all our downstream files are but you can bind multipled folders if necessary
 BIND=/path
