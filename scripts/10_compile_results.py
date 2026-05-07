@@ -54,6 +54,46 @@ def get_n_variants_cellsnplite(outdir:str, chrom:str) -> int:
         return int(nsnps_result.stdout)
 
 
+def get_info_filtered_stats(outdir:str, chrom:str) -> dict:
+    """get total variants and 0/0, 0/1, 1/1 genotype counts for a single chromosome from the post-imputation INFO-filtered VCF
+
+    Args:
+        outdir (str): output directory for scancestry
+        chrom (str): chromosome name ("chr1" etc.)
+
+    Returns:
+        dict: keys n_snps, n_ref_hom, n_non_ref_hom, n_hets
+    """
+
+    vcf = f"{outdir}/glimpse/{chrom}/cellSNP.cells.phased.filtered.info.vcf.gz"
+
+    cmd = f"bcftools stats -s - {vcf}" # PSC line gives per-sample 0/0, 0/1, 1/1 counts
+    result = subprocess.run(cmd, shell=True, check=True, text=True, capture_output=True)
+
+    if result.returncode != 0:
+        exit('Error: ❌ Could not get bcftools stats for post-imputation INFO-filtered VCF')
+
+    n_snps = n_ref_hom = n_non_ref_hom = n_hets = None
+    for line in result.stdout.splitlines():
+        if line.startswith("#"):
+            continue
+        fields = line.split("\t")
+        if fields[0] == "SN" and "number of SNPs" in line:
+            n_snps = int(fields[3])
+        elif fields[0] == "PSC":
+            # PSC cols: id sample nRefHom nNonRefHom nHets ...
+            n_ref_hom = int(fields[3])
+            n_non_ref_hom = int(fields[4])
+            n_hets = int(fields[5])
+
+    return {
+        "n_snps": n_snps,
+        "n_ref_hom": n_ref_hom,
+        "n_non_ref_hom": n_non_ref_hom,
+        "n_hets": n_hets,
+    }
+
+
 def get_n_variants_admixture(outdir:str) -> int:
     # Get number of rows in the beagle file used for input into admixture estimation 
     beagle_file = f"{outdir}/admix/merged/cellSNP.cells.phased.filtered.info.pruned.beagle.gl.gz"
@@ -77,19 +117,22 @@ def get_qc_metrics_trace(outdir:str) -> dict:
     return trace_qc_metrics
 
 
-def write_qc_report(outdir:str, n_var_cellsnp:int, n_var_admix:int, trace_qc_metrics:dict):
+def write_qc_report(outdir:str, n_var_cellsnp:int, info_filtered_totals:dict, n_var_admix:int, trace_qc_metrics:dict):
     """Write a txt file using metrics provided as arguments
 
     Args:
-        n_var_cellsnp (int): Number of variants called for sample by cellsnp-lite
+        n_var_cellsnp (int): Number of variants called for sample by cellsnp-lite (raw, pre-imputation)
+        info_filtered_totals (dict): Total + 0/0, 0/1, 1/1 counts from the post-imputation INFO-filtered VCF
+        n_var_admix (int): Number of pruned variants used for admixture estimation
+        trace_qc_metrics (dict): PCA QC metrics from TRACE
     """
 
     # Rule-of-thumb quality thresholds based on Drew's testing
     T_THRESH=0.9815
     VAR_THRESH=20000
 
-    # warn user about potential sample quality issues 
-    if trace_qc_metrics["t"][0] < T_THRESH: 
+    # warn user about potential sample quality issues
+    if trace_qc_metrics["t"][0] < T_THRESH:
         warnings.warn(
             f"❗️ PCA Procrustes similarity score (t) is below the recommended threshold ({T_THRESH})."
         )
@@ -100,9 +143,13 @@ def write_qc_report(outdir:str, n_var_cellsnp:int, n_var_admix:int, trace_qc_met
 
     qc_report = pd.DataFrame(
         {
-            "Number of variants called by cellsnp-lite:": [n_var_cellsnp],
-            "Number of pruned variants used for Admixture estimation:": [n_var_admix],
-            "PCA number of overlapping loci (L):": trace_qc_metrics["L"],
+            "Number of variants called by cellsnp-lite (raw, pre-imputation):": [f"{n_var_cellsnp:,}"],
+            "Number of variants post-imputation and INFO filter:": [f"{info_filtered_totals['n_snps']:,}"],
+            "  Homozygous reference (0/0):": [f"{info_filtered_totals['n_ref_hom']:,}"],
+            "  Heterozygous (0/1):": [f"{info_filtered_totals['n_hets']:,}"],
+            "  Homozygous alternate (1/1):": [f"{info_filtered_totals['n_non_ref_hom']:,}"],
+            "Number of pruned variants used for Admixture estimation:": [f"{n_var_admix:,}"],
+            "PCA number of overlapping loci (L):": [f"{int(trace_qc_metrics['L'][0]):,}"],
             f"PCA number of overlapping loci (L) > {VAR_THRESH} (False = poor quality):": int(trace_qc_metrics["L"][0]) > VAR_THRESH,
             "PCA Procrustes similarity score (t):": trace_qc_metrics["t"],
             f"PCA Procrustes similarity score (t) > {T_THRESH} (False = poor quality):": [trace_qc_metrics["t"][0] > T_THRESH ]
@@ -118,7 +165,7 @@ def main():
     
     # get various qc metrics. Performs some checks and write to output qc report tsv
 
-    # get the number of variants called in each chromosome by cellsnp-lite
+    # get the number of variants called in each chromosome by cellsnp-lite (raw, pre-imputation)
     chrom_list = [f"chr{i}" for i in range(1,23)]
     with ProcessPoolExecutor(max_workers=args.threads) as executor:
         n_snps_per_chr = executor.map(
@@ -127,12 +174,26 @@ def main():
             chrom_list,
             )
     n_var_cellsnp = sum(n_snps_per_chr)
+
+    # get total + genotype-class counts from the post-imputation INFO-filtered VCF
+    with ProcessPoolExecutor(max_workers=args.threads) as executor:
+        info_filtered_per_chr = list(executor.map(
+            get_info_filtered_stats,
+            repeat(args.outdir),
+            chrom_list,
+            ))
+    info_filtered_totals = {
+        key: sum(d[key] for d in info_filtered_per_chr)
+        for key in ["n_snps", "n_ref_hom", "n_non_ref_hom", "n_hets"]
+    }
+
     n_var_admix = get_n_variants_admixture(outdir = args.outdir)
     trace_qc_metrics = get_qc_metrics_trace(outdir=args.outdir)
 
     write_qc_report(
         outdir=args.outdir,
         n_var_cellsnp=n_var_cellsnp,
+        info_filtered_totals=info_filtered_totals,
         n_var_admix=n_var_admix,
         trace_qc_metrics=trace_qc_metrics
     )
