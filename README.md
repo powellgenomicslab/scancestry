@@ -1,8 +1,12 @@
 <img src="images/logo_v1.png" alt="flowchart" height="75"/>
 
 [![Docker Image Version (latest by date)](https://img.shields.io/docker/v/blakebowen/scancestry?sort=date)](https://hub.docker.com/repository/docker/blakebowen/scancestry/general) [![Docker Pulls](https://img.shields.io/docker/pulls/blakebowen/scancestry)](https://hub.docker.com/repository/docker/blakebowen/scancestry/general) [![Docker Image Size](https://img.shields.io/docker/image-size/blakebowen/scancestry
-)](https://hub.docker.com/repository/docker/blakebowen/scancestry/general) [![Last Commit](https://img.shields.io/github/last-commit/powellgenomicslab/scancestry)](https://github.com/powellgenomicslab/scancestry/commits/main)
+)](https://hub.docker.com/repository/docker/blakebowen/scancestry/general)
 
+<!-- 
+add these when we make it public
+[![Last Commit](https://img.shields.io/github/last-commit/powellgenomicslab/scancestry)](https://github.com/powellgenomicslab/scancestry/commits/main)
+-->
 
 
 **A fast and accurate tool for inferring genetic ancestry from single-cell genomics data.**
