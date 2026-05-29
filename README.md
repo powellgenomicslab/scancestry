@@ -1,13 +1,17 @@
-<img src="images/logo_v1.png" alt="flowchart" height="50"/>
-
----
+<img src="images/logo_v1.png" alt="flowchart" height="75"/>
 
 [![Docker Image Version (latest by date)](https://img.shields.io/docker/v/blakebowen/scancestry?sort=date)](https://hub.docker.com/repository/docker/blakebowen/scancestry/general) [![Docker Pulls](https://img.shields.io/docker/pulls/blakebowen/scancestry)](https://hub.docker.com/repository/docker/blakebowen/scancestry/general) [![Docker Image Size](https://img.shields.io/docker/image-size/blakebowen/scancestry
 )](https://hub.docker.com/repository/docker/blakebowen/scancestry/general)
 
-**A fast and accurate tool for inferring genetic ancestry from single-cell CRAM or BAM files.**
+<!-- 
+add these when we make it public
+[![Last Commit](https://img.shields.io/github/last-commit/powellgenomicslab/scancestry)](https://github.com/powellgenomicslab/scancestry/commits/main)
+-->
 
-scAncestry annotates the genetic ancestry of individual single-cell samples using a built-in reference panel (HGDP + 1000 Genomes).
+
+**A fast and accurate tool for inferring genetic ancestry from single-cell genomics data.**
+
+scAncestry calculates ancestry principal components and admixture percentages of individual samples from single-cell CRAM or BAM files using a built-in reference panel. 
 
 #### Core features:
 * **Per-sample processing:** Genetic ancestry is estimated for each sample individually. New samples can be analyzed and added to a dataset without requiring reprocessing of the entire cohort.
@@ -28,11 +32,19 @@ To run scAncestry, you will need a CRAM or BAM that contains a single sample as 
 
 <img src="images/flowchart.png" alt="flowchart" height="400"/>
 
+## 🤖 System requirements
 scAncestry will run best on a High-Performance Computing (HPC) system. This is due to two reasons:
 
-1. It requires a large reference dataset (~230Gb), which will need to be downloaded.
-2. It has been optimised to run on 22 parallel cores and will therefore be much faster on an HPC than a personal computer.
+1. It requires a large reference dataset (~230Gb), which will need to be downloaded and kept on system storage. 
+2. It has been optimised to run on 22 parallel cores and will therefore be much faster on an HPC than a personal computer with below 22 cores.
 
+This table details how much time and memory is used to run scAncestry on some different sized input BAM files. 
+
+| Input BAM size (GB) | Time (hours:mins:seconds) | Memory usage | Number of cores used |
+| :--- | :--- | :--- | :--- |
+| 1.6 | 0:45:42 | 82.8GB | 22 |
+| 12 | 0:56:13 | 116.22GB | 22 |
+| 37 | 7:41:08 | 179.4GB | 22 |
 
 ## 📦 Dependencies
 
@@ -43,17 +55,20 @@ scAncestry will run best on a High-Performance Computing (HPC) system. This is d
 
 ### 1. Install the singularity image
 ```
-singularity pull scancestry_dev.sif docker://blakebowen/scancestry:dev
+singularity pull scancestry_0.2.2.sif docker://blakebowen/scancestry:0.2.2
 ```
 
 If you do not have access or the ability to use [singularity](https://docs.sylabs.io/guides/3.5/user-guide/introduction.html), please open an issue or contact us and we will do our best to assist with a solution.
 
 > [!Tip]
-> Singularity is similar to docker but is available on most HPCs. Singularity by default only mounts the directory where you are running the command from which means any files that are in other directories not within that directory won't be available unless you tell it which additional directories to *bind*. For all the singularity commands below we define a directory to bind so that it mounts that directory. Please make sure this directory is upstream of all your files that singularity may need to access. You can also  bind multiple directories if necessary.
+> Singularity is similar to docker but is available on most HPCs. Singularity by default only mounts the directory where you are running the command from, and the home directory. This means any files in other directories won't be available unless you tell it which additional directories to mount via the `--bind` argument. For all the singularity commands below we define a directory to bind so that it mounts that directory. Please make sure this directory is upstream of all your files that singularity may need to access. You can alternatively bind multiple directories if necessary.
 
 ### 2. Install the reference dataset
 scAncestry estimates genetic ancestry using a reference from publicly available data (HGDP + 1000 Genomes) which we've made available in this [Google Drive folder](https://drive.google.com/drive/folders/1I2w7bqsPyPioAHf1S_fen6INXHJVtHlJ). We've provided a downloader script to automatically download and configure the reference dataset (instructions below). 
 Due to the large size of the reference dataset (~230Gb), we recommend submitting this as a job on an HPC. In our experience, this takes ~0.5-1.5 hours.
+
+> [!NOTE]
+> The scAncestry reference is based on the hg38 reference genome. If your data is not aligned to hg38, please realign to the hg38 reference genome to ensure compatibility with the reference dataset.
 
 #### Set up Rclone
 To download the data with rclone you will need to configure a remote that is connected to Google Drive. **This can be any Google Drive account**. If you already have a Google Drive remote configured with rclone, you can use that. Instructions for configuring a Google Drive remote can be found on the [rclone website](https://rclone.org/drive/). 
@@ -78,7 +93,7 @@ The script takes in three positional arguments:
 ```
 # Set up file and directory variables
 REF_DATA_DIR=/path/to/ref_data # path to the directory where you downloaded and configured the reference
-SIF=/path/to/scancestry_0.2.0.sif # path to the downloaded singularity image
+SIF=/path/to/scancestry_0.2.2.sif # path to the downloaded singularity image
 BIND=/path # top directory to bind that has all files below it
 
 RCLONE=`which rclone`
@@ -100,11 +115,9 @@ wget "https://www.dropbox.com/scl/fi/vdi1yvhavf1va5dcqtkvg/possorted_genome_cram
 
 ## 🏎️ Quick-start guide
 
-This quick-start guide shows how to run the scAncestry automated workflow, intended to be run with the provided reference dataset, which can be obtained by running the downloader script above.
-> ![NOTE]
-> scAncestry provides files assuming your data is aligned to hg38. If your data is not aligned to hg38, please realign to the hg38 reference genome.**
+This quick-start guide shows how to run the scAncestry automated workflow, intended to be run with the provided reference dataset, which can be obtained by running the downloader script above. Please ensure your data is aligned to the hg38 reference genome if you wish to use the provided reference.
 
-### 1. Preprocess input data
+### 1. Preprocess input data 
 
 scAncestry takes as input a scRNA-seq BAM (or CRAM) file for one sample. Prior to running scAncestry, we strongly recommend to filter the input BAM/CRAM on edit distance between read and reference (NM<3), or alternatively on number of mismatching reads between read and reference (nM<3).
 
@@ -113,12 +126,12 @@ To run this step, you will need a reference genome fasta file. It's easiest if y
 <details>
 <summary><b>How to check if your BAM/CRAM contains NM or nM tags</b></summary>
 <br>Depending on which aligner was used, you CRAM/BAM may not contain the NM tag. The If this is the case, we suggest using the nM tag, an alternative metric which will provide a similar quality filter for alignments.<br><br>
-<pre>BIND=/path<br>SIF=/path/to/scancestry_0.2.0.sif<br>FASTA=/path/to/refdata-cellranger-GRCh38-2020-A/fasta/genome.fa<br>CRAM=/path/to/data/possorted_genome_cram.cram<br><br># This command will check if the CRAM contains the NM tag<br># If the NM tag is present, this will print alignments to the standard output<br># if the NM tag is not present, nothing will be printed<br>singularity exec --bind "${BIND}" "${SIF}" samtools view -T "${FASTA}" "${CRAM}" | head -n100 | grep "NM:i"<br><br># Similarly, this command will print alignments to standard output if they contain the nM tag<br># if the nM tag is not present, nothing will be printed <br>singularity exec --bind "${BIND}" "${SIF}" samtools view -T "${FASTA}" "${CRAM}" | head -n100 | grep "nM:i" <\pre>
+<pre>BIND=/path<br>SIF=/path/to/scancestry_0.2.2.sif<br>FASTA=/path/to/refdata-cellranger-GRCh38-2020-A/fasta/genome.fa<br>CRAM=/path/to/data/possorted_genome_cram.cram<br><br># This command will check if the CRAM contains the NM tag<br># If the NM tag is present, this will print alignments to the standard output<br># if the NM tag is not present, nothing will be printed<br>singularity exec --bind "${BIND}" "${SIF}" samtools view -T "${FASTA}" "${CRAM}" | head -n100 | grep "NM:i"<br><br># Similarly, this command will print alignments to standard output if they contain the nM tag<br># if the nM tag is not present, nothing will be printed <br>singularity exec --bind "${BIND}" "${SIF}" samtools view -T "${FASTA}" "${CRAM}" | head -n100 | grep "nM:i" <\pre>
 </details>
 
 ```
 # Path to Singularity image
-SIF=/path/to/scancestry_0.2.0.sif
+SIF=/path/to/scancestry_0.2.2.sif
 
 # path to bind - singularity only binds the folder (and downstream folders) where you are running a command, if files are in another location, it won't be able to find them unless you provide an upstream folder to bind. We typically bind the parent folder where all our downstream files are but you can bind multipled folders if necessary
 BIND=/path
@@ -152,7 +165,7 @@ OUTDIR=/path/to/outdir/sample1
 REF_DATA_DIR=/path/to/ref_data
 
 # Path to Singularity image
-SIF=/path/to/scancestry_0.2.0.sif
+SIF=/path/to/scancestry_0.2.2.sif
 
 # Number of parallel processes to use, please ensure your session has access to this many processors
 # scAncestry processes each chromosome in parallel, currently there is no performance benefit to using > 22 threads 
@@ -160,7 +173,7 @@ THREADS=22
 
 CRAM_FILTERED=/path/to/data/SAMPLE1_chr_filtered.cram
 
-singularity exec --bind "${BIND}" "${SIF}" /scancestry/scripts/scancestry.sh "${CRAM_FILTERED}" "${REF_DATA_DIR}" "${OUTDIR}" "${THREADS}"
+singularity exec --bind "${BIND}" "${SIF}" /scancestry/scripts/scancestry.sh --bam "${CRAM_FILTERED}" --reference "${REF_DATA_DIR}" --output "${OUTDIR}" --threads "${THREADS}"
 
 ```
 
@@ -208,6 +221,20 @@ Here's an explanation of the files with the results for the admixture and geneti
 - **Z**: Reflects if the individual's genetic ancestry is represented in the reference PC map; large Z indicates the samples genetic ancestry might not  be represented in the reference dataset
 - **PC1 to PC10**: The estimate of the samples location across 10 PCs
 
+`$OUTDIR/qc_report.tsv`
+
+- .txt file describing key quality control metrics, and whether these pass our recommended thresholds
+- For robust PCA estimates, we typically recommend at least 20,000 loci overlapping between the sample and reference, as well as Procrustes Similarity score above 0.9815
+
+```
+Number of variants called by cellsnp-lite:	9345566
+Number of pruned variants used for Admixture estimation:	1158589
+PCA number of overlapping loci (L):	52315
+PCA number of overlapping loci (L) > 20000 (False = poor quality):	True
+PCA Procrustes similarity score (t):	0.984602
+PCA Procrustes similarity score (t) > 0.9815 (False = poor quality):	True
+```
+
 In the future, we hope to implement a script that will combine results from multiple samples into one figure each for admixture and PCs. In the meantime, please let us know if you would like some assistance doing this manually.
 
 ## Citation
@@ -240,7 +267,7 @@ scAncestry uses two csv files to indicate the paths that will be used for the re
 
 ```
 # Path to Singularity image
-SIF=/path/to/scancestry_0.2.0.sif
+SIF=/path/to/scancestry_0.2.2.sif
 
 # path to bind - singularity only binds the folder (and downstream folders) where you are running a command, if files are in another location, it won't be able to find them unless you provide an upstream folder to bind. We typically bind the parent folder where all our downstream files are but you can bind multipled folders if necessary
 BIND=/path
@@ -256,12 +283,11 @@ singularity exec \
 	--vcf-csv=${VCF_CSV} \
 	--outdir=${CELLSNP_OUTDIR} \
 	--threads 22
-
 ```
 #### 3. Run GLIMPSE to phase genotypes
 ```
 # Path to Singularity image
-SIF=/path/to/scancestry_0.2.0.sif
+SIF=/path/to/scancestry_0.2.2.sif
 
 # path to bind - singularity only binds the folder (and downstream folders) where you are running a command, if files are in another location, it won't be able to find them unless you provide an upstream folder to bind. We typically bind the parent folder where all our downstream files are but you can bind multipled folders if necessary
 BIND=/path
@@ -279,12 +305,11 @@ singularity exec \
 		--glimpse-csv=${GLIMPSE_CSV} \
 		--outdir=${GLIMPSE_OUTDIR} \
 		--threads 22
-
 ```
 #### 4. Perform LD-pruning on phased genotypes with plink
 ```
 # Path to Singularity image
-SIF=/path/to/scancestry_0.2.0.sif
+SIF=/path/to/scancestry_0.2.2.sif
 
 # path to bind - singularity only binds the folder (and downstream folders) where you are running a command, if files are in another location, it won't be able to find them unless you provide an upstream folder to bind. We typically bind the parent folder where all our downstream files are but you can bind multipled folders if necessary
 BIND=/path
@@ -299,13 +324,11 @@ singularity exec \
 		--phased-vcf-dir=${GLIMPSE_OUTDIR} \
 		--outdir=${PRUNING_OUTDIR} \
 		--threads 22
-
-
 ```
 #### 5. Run Trace to perform genotype PCA
 ```
 # Path to Singularity image
-SIF=/path/to/scancestry_0.2.0.sif
+SIF=/path/to/scancestry_0.2.2.sif
 
 # path to bind - singularity only binds the folder (and downstream folders) where you are running a command, if files are in another location, it won't be able to find them unless you provide an upstream folder to bind. We typically bind the parent folder where all our downstream files are but you can bind multipled folders if necessary
 BIND=/path
@@ -327,7 +350,7 @@ singularity exec \
 #### 6. Estimate ancestry admixture with FastNGSadmix
 ```
 # Path to Singularity image
-SIF=/path/to/scancestry_0.2.0.sif
+SIF=/path/to/scancestry_0.2.2.sif
 
 # path to bind - singularity only binds the folder (and downstream folders) where you are running a command, if files are in another location, it won't be able to find them unless you provide an upstream folder to bind. We typically bind the parent folder where all our downstream files are but you can bind multipled folders if necessary
 BIND=/path
@@ -349,7 +372,7 @@ singularity exec \
 #### 7. Plot PCA results
 ```
 # Path to Singularity image
-SIF=/path/to/scancestry_0.2.0.sif
+SIF=/path/to/scancestry_0.2.2.sif
 
 # path to bind - singularity only binds the folder (and downstream folders) where you are running a command, if files are in another location, it won't be able to find them unless you provide an upstream folder to bind. We typically bind the parent folder where all our downstream files are but you can bind multipled folders if necessary
 BIND=/path
@@ -373,7 +396,7 @@ singularity exec \
 #### 8. Plot Admixture results
 ```
 # Path to Singularity image
-SIF=/path/to/scancestry_0.2.0.sif
+SIF=/path/to/scancestry_0.2.2.sif
 
 # path to bind - singularity only binds the folder (and downstream folders) where you are running a command, if files are in another location, it won't be able to find them unless you provide an upstream folder to bind. We typically bind the parent folder where all our downstream files are but you can bind multipled folders if necessary
 BIND=/path
@@ -389,8 +412,6 @@ singularity exec \
 		--sample-admix-path ${SAMPLE_ADMIX_PATH} \
 		--sample-name ${SAMPLE_NAME} \
 		--output ${ADMIX_PLOT_OUTPUT}
-
-
 ```
 
 
