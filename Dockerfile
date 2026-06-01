@@ -25,7 +25,8 @@ RUN micromamba install \
     cellsnp-lite \
     r-tidyverse \
     r-argparse \
-    pandas
+    pandas \
+    huggingface_hub
 
 RUN micromamba clean --all --yes
 
@@ -39,4 +40,7 @@ RUN git clone https://github.com/e-jorsboe/fastNGSadmix.git && \
 # copy scancestry scripts into the docker image
 RUN mkdir scancestry
 COPY scripts scancestry/scripts
-RUN chmod +x scancestry/scripts/*
+RUN chmod +x scancestry/scripts/* && \
+    ln -s /scancestry/scripts/scancestry.sh /usr/local/bin/scancestry
+
+ENTRYPOINT ["scancestry"]

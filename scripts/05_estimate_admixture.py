@@ -10,6 +10,7 @@ from concurrent.futures import ProcessPoolExecutor
 from itertools import repeat
 from timeit import default_timer as timer
 import datetime
+from logger import logger as log
 
 
 def parse_arguments():
@@ -39,6 +40,12 @@ def parse_arguments():
     )
     parser.add_argument(
         "--threads", type=int, default=1, help="Number of threads to use"
+    )
+    parser.add_argument(
+        "--log-level",
+        choices=["DEBUG", "INFO", "WARNING", "ERROR"],
+        default="INFO",
+        help="Logging verbosity (default: INFO)",
     )
 
     return parser.parse_args()
@@ -89,7 +96,7 @@ def merge_beagle(outdir):
         for i in range(1, 23)
     ]
 
-    print(f'🐶 Merging beagle files: {", ".join(beagle_chr_files)}')
+    log.debug(f'🐶 Merging beagle files: {", ".join(beagle_chr_files)}')
 
     # output
     merged_beagle = (
@@ -140,6 +147,7 @@ def main():
     start = timer()
 
     args = parse_arguments()
+    log.setLevel(args.log_level)
     chrom_list = [f"chr{i}" for i in range(1, 23)]
 
     # execute in parallel across chromosomes
@@ -155,9 +163,9 @@ def main():
         for i, result in enumerate(results):
             chromosome = chrom_list[i]
             try:
-                print(f"✅ Processed {chromosome} result: {result}")
+                log.debug(f"✅ Processed {chromosome} result: {result}")
             except Exception as e:
-                print(f"❌ Error processing {chromosome}: {e}")
+                log.error(f"❌ Error processing {chromosome}: {e}")
 
         # print("🐶 Converting VCF to Beagle...")
         results = executor.map(vcf_to_beagle, repeat(args.outdir), chrom_list)
@@ -165,9 +173,9 @@ def main():
         for i, result in enumerate(results):
             chromosome = chrom_list[i]
             try:
-                print(f"✅ Processed {chromosome} result: {result}")
+                log.debug(f"✅ Processed {chromosome} result: {result}")
             except Exception as e:
-                print(f"❌ Error processing {chromosome}: {e}")
+                log.error(f"❌ Error processing {chromosome}: {e}")
 
     merge_beagle(outdir=args.outdir)
 
@@ -177,7 +185,7 @@ def main():
     elapsed = str(datetime.timedelta(seconds=(end - start))).split(".")[
         0
     ]  # get runtime in hh::mm:ss
-    print(f"⏰ Admixture estimation finished in {elapsed}")
+    log.info(f"⏰ Admixture estimation finished in {elapsed}")
 
 
 if __name__ == "__main__":

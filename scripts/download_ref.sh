@@ -1,98 +1,141 @@
-ref_data_dir=$1
-parallel=${2:-4}
-gdrive="${3:-gdrive}"
+#!/bin/bash
 
-# This script downloads the reference data for scAncestry, from google drive to the specified directory, and modifies the paths within the vcf_csv files to point to the new location
+# Downloads the scAncestry reference dataset and runs the post-download
+# configuration (checksum validation, .geno decompression, CSV path rewrites,
+# .tbi mtime fix).
+#
+# Default source is HuggingFace; pass --source rclone to fall back to the
+# legacy Google Drive download.
+#
+# Usage:
+#   download_ref.sh [--source hf|rclone] [--repo <hf_repo_id>] \
+#                   [--parallel N] [--gdrive <remote>] <ref_data_dir>
+#
+# Defaults:
+#   --source   hf
+#   --repo     powellgenomicslab/scancestry-reference-data
+#   --parallel 4
+#   --gdrive   gdrive  (only used for --source rclone)
 
-if [ -z "${ref_data_dir}" ]; then
-    echo "Error: No path provided"
-    echo "Usage: $0 <reference_data_directory>"
-    # exit 1
-else
-    echo "Provided variables:"
-    echo "1 (output directory): ${ref_data_dir}"
-    echo "2 (number of parallel files): ${parallel}"
-    echo "3 (gdrive remote name): ${gdrive}"
-fi
+# Single-line logger matching the python logger format:
+#   "YYYY-MM-DD HH:MM:SS scancestry [LEVEL] : message"
+log() { echo "$(date '+%Y-%m-%d %H:%M:%S') scancestry [$1] : ${*:2}"; }
 
-echo "Downloading reference data to: ${ref_data_dir} ..."
+show_usage() {
+    cat <<EOF
+Usage: $(basename "$0") [--source hf|rclone] [--repo <hf_repo_id>] [--parallel N] [--gdrive <remote>] <ref_data_dir>
 
-if [ ! -f "${ref_data_dir}" ]; then 
-    # Check if the path is a directory or a file
-    if [ -d "${ref_data_dir}" ]; then
-        echo "Using existing directory: ${ref_data_dir} ..."
+Downloads the scAncestry reference dataset (~185 GiB).
+
+Options:
+  --source SRC      Download source: 'hf' (default) or 'rclone' (fallback)
+  --repo REPO_ID    HuggingFace dataset repo id (default: powellgenomicslab/scancestry-reference-data)
+  --parallel N      Number of parallel transfers (default: 4)
+  --gdrive REMOTE   rclone remote name (default: gdrive, only used with --source rclone)
+  -h, --help        Show this help and exit
+
+Example:
+  $(basename "$0") /path/to/ref_data                              # HuggingFace (default)
+  $(basename "$0") --source rclone --gdrive my-drive /path/to/ref_data
+EOF
+}
+
+main() {
+    # NOTE: do NOT add `set -e` here. set -e set inside a function persists
+    # in the calling shell — when sourced (`. download_ref.sh`), a non-zero
+    # return from main triggers `set -e` in the user's interactive shell and
+    # kills their terminal. Every command below has an explicit
+    # `|| { log ERROR ...; return 1; }` guard instead.
+
+    local SOURCE="hf"
+    local HF_REPO="powellgenomicslab/scancestry-reference-data"
+    local parallel=4
+    local gdrive="gdrive"
+    local ref_data_dir=""
+
+    # Arg parsing
+    while [[ $# -gt 0 ]]; do
+        case "$1" in
+            --source)   SOURCE="$2";        shift 2 ;;
+            --repo)     HF_REPO="$2";       shift 2 ;;
+            --parallel) parallel="$2";      shift 2 ;;
+            --gdrive)   gdrive="$2";        shift 2 ;;
+            -h|--help)  show_usage; return 0 ;;
+            --) shift; break ;;
+            -*)
+                log ERROR "Unknown option: $1"
+                show_usage
+                return 1
+                ;;
+            *)
+                if [[ -z "$ref_data_dir" ]]; then
+                    ref_data_dir="$1"
+                else
+                    log ERROR "Unexpected positional argument: $1"
+                    show_usage
+                    return 1
+                fi
+                shift
+                ;;
+        esac
+    done
+
+    [[ -n "$ref_data_dir" ]] || { log ERROR "<ref_data_dir> is required"; show_usage; return 1; }
+
+    case "$SOURCE" in
+        hf|rclone) ;;
+        *) log ERROR "--source must be 'hf' or 'rclone' (got: $SOURCE)"; return 1 ;;
+    esac
+
+    log INFO "source           : $SOURCE"
+    log INFO "ref_data_dir     : $ref_data_dir"
+    log INFO "parallel         : $parallel"
+    if [[ "$SOURCE" == "hf" ]]; then
+        log INFO "hf_repo          : $HF_REPO"
     else
-        echo "Creating directory: ${ref_data_dir} ..."
-        mkdir -p "${ref_data_dir}"
+        log INFO "rclone remote    : $gdrive"
     fi
-else
-    echo "ERROR: Specified path is a file, should be an existing or new directory."
-    exit 1
-fi
 
-# ----------------------------------------------------------------
-# Download files with rclone
-# ----------------------------------------------------------------
+    # Output directory setup
+    if [[ -f "$ref_data_dir" ]]; then
+        log ERROR "Specified path is a file, should be an existing or new directory: $ref_data_dir"
+        return 1
+    elif [[ -d "$ref_data_dir" ]]; then
+        log INFO "Using existing directory: $ref_data_dir"
+    else
+        log INFO "Creating directory: $ref_data_dir"
+        mkdir -p "$ref_data_dir" \
+            || { log ERROR "Failed to create directory: $ref_data_dir"; return 1; }
+    fi
 
-# error if rclone not installed
-if ! command -v rclone &> /dev/null; then
-    echo "ERROR: rclone could not be found, please add it to your path or install it following instructions here: https://rclone.org/install/ or in a conda environment with 'conda install rclone'"
-    exit 1
-fi
+    # Download
+    if [[ "$SOURCE" == "hf" ]]; then
+        command -v hf &>/dev/null \
+            || { log ERROR "hf CLI not found in PATH. Install with: pip install huggingface_hub. Or rerun with --source rclone."; return 1; }
 
-# rclone command to download the folder
-echo "Downloading reference data using rclone copy..."
+        log INFO "Downloading from HuggingFace dataset: $HF_REPO"
+        hf download "$HF_REPO" \
+            --repo-type dataset \
+            --local-dir "$ref_data_dir" \
+            --max-workers "$parallel" \
+            || { log ERROR "HuggingFace download failed. Rerun with --source rclone to use the rclone fallback."; return 1; }
+    else
+        command -v rclone &>/dev/null \
+            || { log ERROR "rclone not found in PATH. Install per https://rclone.org/install/ (or 'conda install rclone')."; return 1; }
 
-rclone copy --progress --transfers ${parallel} --checksum --drive-root-folder-id 1DRB8jWNDEeIVJCs4OpDplmFhm5WVEVG_ ${gdrive}: ${ref_data_dir}
+        log INFO "Downloading using rclone copy..."
+        rclone copy --progress --transfers "$parallel" --checksum \
+            --drive-root-folder-id 1DRB8jWNDEeIVJCs4OpDplmFhm5WVEVG_ \
+            "${gdrive}:" "$ref_data_dir" \
+            || { log ERROR "rclone download failed."; return 1; }
+    fi
 
-# ----------------------------------------------------------------
-# Validate the downloaded files 
-# ----------------------------------------------------------------
+    # Post-download configuration — delegate to configure_ref.sh, the same
+    # script users would re-run by hand after moving the ref data dir.
+    local script_dir
+    script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+    bash "${script_dir}/configure_ref.sh" "$ref_data_dir" \
+        || { log ERROR "Reference post-processing failed."; return 1; }
+}
 
-# add in some checks to make sure all the files were downloaded 
-cd ${ref_data_dir}
-
-echo "Validating checksums for downloaded files..."
-md5sum -c checksums.md5 > ${ref_data_dir}/md5_check_results.txt
-
-if [[ $(grep "FAILED" ${ref_data_dir}/md5_check_results.txt | wc -l) -gt 0 ]]
-then
-    echo "The following files failed md5checksums"
-    exit 1
-fi
-
- 
-# ----------------------------------------------------------------
-# Configure the reference data
-# ----------------------------------------------------------------
-
-# Set up the paths within the vcf_csv files to point to the correct location using absolute paths
-vcf_csv_cellsnplite_chr="${ref_data_dir}"/chr_vcf_locations_cellsnplite_chr.csv
-vcf_csv_cellsnplite_non_chr="${ref_data_dir}"/chr_vcf_locations_cellsnplite_non_chr.csv
-
-vcf_csv_glimpse="${ref_data_dir}"/chr_vcf_locations_glimpse.csv
-glimpse_chunks_csv="${ref_data_dir}"/glimpse_chunks.csv
-
-# unzip the .geno file 
-gunzip "${ref_data_dir}"/gnomad.genomes.v3.1.2.hgdp_tgp.miss0.01.maf0.01.geno.gz
-
-# use sed to replace the paths in the vcf_csv files with absolute paths based on new location
-sed -i "s|/path/to/ref_data/|${ref_data_dir}/|g" "${vcf_csv_cellsnplite_chr}"
-sed -i "s|/path/to/ref_data/|${ref_data_dir}/|g" "${vcf_csv_cellsnplite_non_chr}"
-sed -i "s|/path/to/ref_data/|${ref_data_dir}/|g" "${vcf_csv_glimpse}"
-sed -i "s|/path/to/ref_data/|${ref_data_dir}/|g" "${glimpse_chunks_csv}"
-
-# re-index the glimpse vcf files 
-# I noticed transferring the index to a new file system can change the file creation date, (even though they have the same checksum) causing an error in glimpse, so we re-index here to ensure index are not older than the vcf files
-# I don't think this happens anymore with rclone but good to protect against this possiblity
-# re-indexing is long and I don't think necessary, can just touch files to make sure newer than the vcf files
-# echo "Re-indexing GLIMPSE VCF files..."
-echo "Touch GLIMPSE VCF index files..."
-
-for tbi in "${ref_data_dir}"/ref_vcfs_glimpse/*.vcf.gz.tbi; do
-    touch $tbi
-done
-
-echo "Touch GLIMPSE VCF index files complete."
-
-# TODO: maybe create all the index files here to reduce # files downloaded 
+main "$@"

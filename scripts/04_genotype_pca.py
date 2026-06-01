@@ -8,6 +8,7 @@ from utility_functions import (
 )
 from timeit import default_timer as timer
 import datetime
+from logger import logger as log
 
 
 def parse_arguments():
@@ -37,6 +38,12 @@ def parse_arguments():
         required=True,
         help="Path to the reference VCF file",
     )
+    parser.add_argument(
+        "--log-level",
+        choices=["DEBUG", "INFO", "WARNING", "ERROR"],
+        default="INFO",
+        help="Logging verbosity (default: INFO)",
+    )
 
     return parser.parse_args()
 
@@ -51,7 +58,7 @@ def combine_chromosomes(pruned_vcf, prefix, outdir, threads):
         threads (int): number of threads to use
     """
 
-    print("🧬 Concatenating pruned single-chromosome sample VCF files ... ")
+    log.debug("🧬 Concatenating pruned single-chromosome sample VCF files ... ")
 
     # make directory for merged output
     merged_vcf_dir = f"{outdir}/merged"
@@ -127,6 +134,7 @@ def main():
     start = timer()
 
     args = parse_arguments()
+    log.setLevel(args.log_level)
     os.makedirs(args.outdir, exist_ok=True)
     
     # combine chromosomes for sample data 
@@ -154,7 +162,7 @@ def main():
     elapsed = str(datetime.timedelta(seconds=(end - start))).split(".")[
         0
     ]  # get runtime in hh::mm:ss
-    print(f"⏰ Trace PCA finished in {elapsed}")
+    log.info(f"⏰ Trace PCA finished in {elapsed}")
 
 
 if __name__ == "__main__":

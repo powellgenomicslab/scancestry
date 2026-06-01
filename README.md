@@ -35,7 +35,7 @@ To run scAncestry, you will need a CRAM or BAM that contains a single sample as 
 ## 🤖 System requirements
 scAncestry will run best on a High-Performance Computing (HPC) system. This is due to two reasons:
 
-1. It requires a large reference dataset (~230Gb), which will need to be downloaded and kept on system storage. 
+1. It requires a large reference dataset (~273 GiB on disk after install, distributed as ~185 GiB on HuggingFace), which will need to be downloaded and kept on system storage. 
 2. It has been optimised to run on 22 parallel cores and will therefore be much faster on an HPC than a personal computer with below 22 cores.
 
 This table details how much time and memory is used to run scAncestry on some different sized input BAM files. 
@@ -49,13 +49,14 @@ This table details how much time and memory is used to run scAncestry on some di
 ## 📦 Dependencies
 
 * [singularity](https://docs.sylabs.io/guides/3.5/user-guide/introduction.html)
-* [rclone](https://rclone.org/) (Required only for downloading the reference dataset)
+* `huggingface_hub` (bundled in the singularity image; used to download the reference dataset)
+* [rclone](https://rclone.org/) (optional fallback for downloading the reference dataset from Google Drive)
 
 ## 🔨 Installation and setup
 
 ### 1. Install the singularity image
 ```
-singularity pull scancestry_0.2.2.sif docker://blakebowen/scancestry:0.2.2
+singularity pull scancestry_0.3.0.sif docker://blakebowen/scancestry:0.3.0
 ```
 
 If you do not have access or the ability to use [singularity](https://docs.sylabs.io/guides/3.5/user-guide/introduction.html), please open an issue or contact us and we will do our best to assist with a solution.
@@ -64,43 +65,43 @@ If you do not have access or the ability to use [singularity](https://docs.sylab
 > Singularity is similar to docker but is available on most HPCs. Singularity by default only mounts the directory where you are running the command from, and the home directory. This means any files in other directories won't be available unless you tell it which additional directories to mount via the `--bind` argument. For all the singularity commands below we define a directory to bind so that it mounts that directory. Please make sure this directory is upstream of all your files that singularity may need to access. You can alternatively bind multiple directories if necessary.
 
 ### 2. Install the reference dataset
-scAncestry estimates genetic ancestry using a reference from publicly available data (HGDP + 1000 Genomes) which we've made available in this [Google Drive folder](https://drive.google.com/drive/folders/1I2w7bqsPyPioAHf1S_fen6INXHJVtHlJ). We've provided a downloader script to automatically download and configure the reference dataset (instructions below). 
-Due to the large size of the reference dataset (~230Gb), we recommend submitting this as a job on an HPC. In our experience, this takes ~0.5-1.5 hours.
+scAncestry estimates genetic ancestry using a reference from publicly available data (HGDP + 1000 Genomes) which we've made available on HuggingFace at [powellgenomicslab/scancestry-reference-data](https://huggingface.co/datasets/powellgenomicslab/scancestry-reference-data). We've provided a downloader script to automatically download and configure the reference dataset (instructions below).
+The dataset is ~185 GiB on HuggingFace and expands to ~273 GiB on disk after post-processing. We recommend submitting this as a job on an HPC. In our experience the download takes ~0.5–1.5 hours.
 
 > [!NOTE]
 > The scAncestry reference is based on the hg38 reference genome. If your data is not aligned to hg38, please realign to the hg38 reference genome to ensure compatibility with the reference dataset.
 
-#### Set up Rclone
-To download the data with rclone you will need to configure a remote that is connected to Google Drive. **This can be any Google Drive account**. If you already have a Google Drive remote configured with rclone, you can use that. Instructions for configuring a Google Drive remote can be found on the [rclone website](https://rclone.org/drive/). 
-
-Please note that if you're on an HPC without access to a web browser you should answer `n` when asked:
-
-```
-Remote config
-Use web browser to automatically authenticate rclone with remote?
-```
-
-
 #### Run the download script
 
-The download script will download the reference files to a directory you specify, check file md5sums to ensure file integrity and configure files based on paths on your system.
-
-The script takes in three positional arguments:
-1. The directory you want the files downloaded to
-2. The number of files you want to download in parallel (default: 4)
-3. The name of your rclone Google Drive (default: gdrive)
+The download script fetches the reference files from HuggingFace, validates md5 checksums, decompresses the `.geno.gz`, and rewrites placeholder paths in the bundled CSVs to point at your install location.
 
 ```
 # Set up file and directory variables
-REF_DATA_DIR=/path/to/ref_data # path to the directory where you downloaded and configured the reference
-SIF=/path/to/scancestry_0.2.2.sif # path to the downloaded singularity image
-BIND=/path # top directory to bind that has all files below it
+REF_DATA_DIR=/path/to/ref_data       # where to install the reference data
+SIF=/path/to/scancestry_0.3.0.sif    # path to the downloaded singularity image
+BIND=/path                           # top directory to bind that has all files below it
 
-RCLONE=`which rclone`
-
-## Run the script
-singularity exec --bind "${BIND}" --bind $RCLONE:/usr/bin/rclone "${SIF}" /scancestry/scripts/download_ref.sh "${REF_DATA_DIR}" 16 gdrive_personal
+# Run the script (HF is the default --source)
+singularity exec --bind "${BIND}" "${SIF}" /scancestry/scripts/download_ref.sh "${REF_DATA_DIR}"
 ```
+
+The script accepts:
+- `--source hf|rclone` &mdash; download source (default: `hf`)
+- `--repo <id>` &mdash; HF dataset repo id (default: `powellgenomicslab/scancestry-reference-data`)
+- `--parallel N` &mdash; number of parallel transfers (default: 4)
+- `--gdrive <remote>` &mdash; rclone remote name (only with `--source rclone`)
+
+<details>
+<summary><b>rclone fallback (legacy Google Drive download)</b></summary>
+
+If HuggingFace is unavailable or you'd prefer the original [Google Drive folder](https://drive.google.com/drive/folders/1I2w7bqsPyPioAHf1S_fen6INXHJVtHlJ), pass `--source rclone`. You'll need [rclone](https://rclone.org/) installed and a Google Drive remote configured (**any account works**) &mdash; see the [rclone docs](https://rclone.org/drive/). On an HPC without a browser, answer `n` to `Use web browser to automatically authenticate rclone with remote?`.
+
+```
+RCLONE=`which rclone`
+singularity exec --bind "${BIND}" --bind $RCLONE:/usr/bin/rclone "${SIF}" \
+    /scancestry/scripts/download_ref.sh --source rclone --gdrive gdrive_personal --parallel 16 "${REF_DATA_DIR}"
+```
+</details>
 
 ## 🧪 Test dataset
 We have provided a cram file that can be used to test the pipeline. This is ~1Gb.
@@ -126,12 +127,12 @@ To run this step, you will need a reference genome fasta file. It's easiest if y
 <details>
 <summary><b>How to check if your BAM/CRAM contains NM or nM tags</b></summary>
 <br>Depending on which aligner was used, you CRAM/BAM may not contain the NM tag. The If this is the case, we suggest using the nM tag, an alternative metric which will provide a similar quality filter for alignments.<br><br>
-<pre>BIND=/path<br>SIF=/path/to/scancestry_0.2.2.sif<br>FASTA=/path/to/refdata-cellranger-GRCh38-2020-A/fasta/genome.fa<br>CRAM=/path/to/data/possorted_genome_cram.cram<br><br># This command will check if the CRAM contains the NM tag<br># If the NM tag is present, this will print alignments to the standard output<br># if the NM tag is not present, nothing will be printed<br>singularity exec --bind "${BIND}" "${SIF}" samtools view -T "${FASTA}" "${CRAM}" | head -n100 | grep "NM:i"<br><br># Similarly, this command will print alignments to standard output if they contain the nM tag<br># if the nM tag is not present, nothing will be printed <br>singularity exec --bind "${BIND}" "${SIF}" samtools view -T "${FASTA}" "${CRAM}" | head -n100 | grep "nM:i" <\pre>
+<pre>BIND=/path<br>SIF=/path/to/scancestry_0.3.0.sif<br>FASTA=/path/to/refdata-cellranger-GRCh38-2020-A/fasta/genome.fa<br>CRAM=/path/to/data/possorted_genome_cram.cram<br><br># This command will check if the CRAM contains the NM tag<br># If the NM tag is present, this will print alignments to the standard output<br># if the NM tag is not present, nothing will be printed<br>singularity exec --bind "${BIND}" "${SIF}" samtools view -T "${FASTA}" "${CRAM}" | head -n100 | grep "NM:i"<br><br># Similarly, this command will print alignments to standard output if they contain the nM tag<br># if the nM tag is not present, nothing will be printed <br>singularity exec --bind "${BIND}" "${SIF}" samtools view -T "${FASTA}" "${CRAM}" | head -n100 | grep "nM:i" <\pre>
 </details>
 
 ```
 # Path to Singularity image
-SIF=/path/to/scancestry_0.2.2.sif
+SIF=/path/to/scancestry_0.3.0.sif
 
 # path to bind - singularity only binds the folder (and downstream folders) where you are running a command, if files are in another location, it won't be able to find them unless you provide an upstream folder to bind. We typically bind the parent folder where all our downstream files are but you can bind multipled folders if necessary
 BIND=/path
@@ -165,7 +166,7 @@ OUTDIR=/path/to/outdir/sample1
 REF_DATA_DIR=/path/to/ref_data
 
 # Path to Singularity image
-SIF=/path/to/scancestry_0.2.2.sif
+SIF=/path/to/scancestry_0.3.0.sif
 
 # Number of parallel processes to use, please ensure your session has access to this many processors
 # scAncestry processes each chromosome in parallel, currently there is no performance benefit to using > 22 threads 
@@ -173,9 +174,12 @@ THREADS=22
 
 CRAM_FILTERED=/path/to/data/SAMPLE1_chr_filtered.cram
 
-singularity exec --bind "${BIND}" "${SIF}" /scancestry/scripts/scancestry.sh --bam "${CRAM_FILTERED}" --reference "${REF_DATA_DIR}" --output "${OUTDIR}" --threads "${THREADS}"
+singularity run --bind "${BIND}" "${SIF}" --bam "${CRAM_FILTERED}" --reference "${REF_DATA_DIR}" --output "${OUTDIR}" --threads "${THREADS}"
 
 ```
+
+> [!Tip]
+> As of 0.3.0 the image has an entrypoint, so `singularity run` invokes `scancestry` directly. The older `singularity exec "${SIF}" /scancestry/scripts/scancestry.sh ...` form (used in 0.2.x) still works — same result.
 
 ## 🌳 Results
 
@@ -267,7 +271,7 @@ scAncestry uses two csv files to indicate the paths that will be used for the re
 
 ```
 # Path to Singularity image
-SIF=/path/to/scancestry_0.2.2.sif
+SIF=/path/to/scancestry_0.3.0.sif
 
 # path to bind - singularity only binds the folder (and downstream folders) where you are running a command, if files are in another location, it won't be able to find them unless you provide an upstream folder to bind. We typically bind the parent folder where all our downstream files are but you can bind multipled folders if necessary
 BIND=/path
@@ -287,7 +291,7 @@ singularity exec \
 #### 3. Run GLIMPSE to phase genotypes
 ```
 # Path to Singularity image
-SIF=/path/to/scancestry_0.2.2.sif
+SIF=/path/to/scancestry_0.3.0.sif
 
 # path to bind - singularity only binds the folder (and downstream folders) where you are running a command, if files are in another location, it won't be able to find them unless you provide an upstream folder to bind. We typically bind the parent folder where all our downstream files are but you can bind multipled folders if necessary
 BIND=/path
@@ -309,7 +313,7 @@ singularity exec \
 #### 4. Perform LD-pruning on phased genotypes with plink
 ```
 # Path to Singularity image
-SIF=/path/to/scancestry_0.2.2.sif
+SIF=/path/to/scancestry_0.3.0.sif
 
 # path to bind - singularity only binds the folder (and downstream folders) where you are running a command, if files are in another location, it won't be able to find them unless you provide an upstream folder to bind. We typically bind the parent folder where all our downstream files are but you can bind multipled folders if necessary
 BIND=/path
@@ -328,7 +332,7 @@ singularity exec \
 #### 5. Run Trace to perform genotype PCA
 ```
 # Path to Singularity image
-SIF=/path/to/scancestry_0.2.2.sif
+SIF=/path/to/scancestry_0.3.0.sif
 
 # path to bind - singularity only binds the folder (and downstream folders) where you are running a command, if files are in another location, it won't be able to find them unless you provide an upstream folder to bind. We typically bind the parent folder where all our downstream files are but you can bind multipled folders if necessary
 BIND=/path
@@ -350,7 +354,7 @@ singularity exec \
 #### 6. Estimate ancestry admixture with FastNGSadmix
 ```
 # Path to Singularity image
-SIF=/path/to/scancestry_0.2.2.sif
+SIF=/path/to/scancestry_0.3.0.sif
 
 # path to bind - singularity only binds the folder (and downstream folders) where you are running a command, if files are in another location, it won't be able to find them unless you provide an upstream folder to bind. We typically bind the parent folder where all our downstream files are but you can bind multipled folders if necessary
 BIND=/path
@@ -372,7 +376,7 @@ singularity exec \
 #### 7. Plot PCA results
 ```
 # Path to Singularity image
-SIF=/path/to/scancestry_0.2.2.sif
+SIF=/path/to/scancestry_0.3.0.sif
 
 # path to bind - singularity only binds the folder (and downstream folders) where you are running a command, if files are in another location, it won't be able to find them unless you provide an upstream folder to bind. We typically bind the parent folder where all our downstream files are but you can bind multipled folders if necessary
 BIND=/path
@@ -396,7 +400,7 @@ singularity exec \
 #### 8. Plot Admixture results
 ```
 # Path to Singularity image
-SIF=/path/to/scancestry_0.2.2.sif
+SIF=/path/to/scancestry_0.3.0.sif
 
 # path to bind - singularity only binds the folder (and downstream folders) where you are running a command, if files are in another location, it won't be able to find them unless you provide an upstream folder to bind. We typically bind the parent folder where all our downstream files are but you can bind multipled folders if necessary
 BIND=/path

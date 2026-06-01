@@ -15,6 +15,7 @@ from utility_functions import (
 )
 from timeit import default_timer as timer
 import datetime
+from logger import logger as log
 
 
 def parse_arguments():
@@ -64,6 +65,12 @@ def parse_arguments():
     )
     parser.add_argument(
         "--threads", type=int, default=1, help="Number of threads to use"
+    )
+    parser.add_argument(
+        "--log-level",
+        choices=["DEBUG", "INFO", "WARNING", "ERROR"],
+        default="INFO",
+        help="Logging verbosity (default: INFO)",
     )
 
     args = parser.parse_args()
@@ -129,7 +136,7 @@ def glimpse_phase_chunk(
 
     # glimpse runs on each chunk separately.
 
-    print(f"👁️ Running GLIMPSE phasing for {chrom} chunk {chunk_number}...")
+    log.debug(f"👁️ Running GLIMPSE phasing for {chrom} chunk {chunk_number}...")
 
     vcf = vcf_path_dict[chrom]
     log = f"{outdir}/{chrom}/glimpse_chunk_{chunk_number}.log"
@@ -172,7 +179,7 @@ def glimpse_ligate_chunks(chrom, outdir, threads, min_info):
             f.write(f"{chunk}\n")
 
     # Ligate the chunks back into one chromosome bcf file
-    print(f"🔗 Ligating GLIMPSE chunks ...")
+    log.debug(f"🔗 Ligating GLIMPSE chunks ...")
     glimpse_ligate_cmd = f"GLIMPSE_ligate --input {outdir}/{chrom}/chunks_list.txt \
         --output {outdir}/{chrom}/cellSNP.cells.phased.bcf \
         --thread {threads}"
@@ -182,7 +189,7 @@ def glimpse_ligate_chunks(chrom, outdir, threads, min_info):
     # cleanup chunk files
     for file in chunks_filepaths:
         if os.path.isfile(file):
-            print(f"🧹Removing chunk file: {file}")
+            log.debug(f"🧹Removing chunk file: {file}")
             os.remove(file)
         if os.path.isfile(f"{file}.csi"):  # remove the index files as well
             os.remove(f"{file}.csi")
@@ -262,6 +269,7 @@ def main():
     start = timer()
 
     args = parse_arguments()
+    log.setLevel(args.log_level)
 
     glimpse_path_df = read_glimpse_inputs(args.glimpse_csv)
     glimpse_arg_df = get_glimpse_arg_df(glimpse_path_df=glimpse_path_df)
@@ -291,11 +299,11 @@ def main():
 
         for i, result in enumerate(results):
             try:
-                print(
+                log.debug(
                     f'Task {i+1} (chunk {glimpse_arg_df["chunk_number"][i]}) result: {result}'
                 )
             except Exception as e:
-                print(
+                log.error(
                     f'Task {i+1}  (chunk {glimpse_arg_df["chunk_number"][i]}) failed: {e}'
                 )
 
@@ -317,14 +325,14 @@ def main():
         for i, result in enumerate(results):
             chromosome = set(glimpse_arg_df["chrom"])[i]
             try:
-                print(f"✅ Processed {chromosome} result: {result}")
+                log.info(f"✅ Processed {chromosome} result: {result}")
             except Exception as e:
-                print(f"❌ Error processing {chromosome}: {e}")
+                log.error(f"❌ Error processing {chromosome}: {e}")
     end = timer()
     elapsed = str(datetime.timedelta(seconds=(end - start))).split(".")[
         0
     ]  # get runtime in hh::mm:ss
-    print(f"⏰ Phasing finished in {elapsed}")
+    log.info(f"⏰ Phasing finished in {elapsed}")
 
 
 if __name__ == "__main__":

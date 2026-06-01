@@ -37,6 +37,12 @@ def parse_arguments():
     parser.add_argument(
         "--threads", type=int, default=1, help="Number of threads to use"
     )
+    parser.add_argument(
+        "--log-level",
+        choices=["DEBUG", "INFO", "WARNING", "ERROR"],
+        default="INFO",
+        help="Logging verbosity (default: INFO)",
+    )
 
     return parser.parse_args()
 
@@ -78,17 +84,19 @@ def get_bam_chr_annotation_style(bam):
     nomenclature_bam = subprocess.run(cmd, shell=True, check=True, text=True, capture_output=True)
 
     if nomenclature_header.returncode != 0 or nomenclature_bam.returncode != 0:
-        sys.exit(f"❌ Could not determine chromosome nomenclature for --bam: {bam}")
+        log.error(f"❌ Could not determine chromosome nomenclature for --bam: {bam}")
+        sys.exit(1)
 
     if (nomenclature_header.stdout.startswith("chr") and not nomenclature_bam.stdout.startswith("chr")) or (not nomenclature_header.stdout.startswith("chr") and nomenclature_bam.stdout.startswith("chr"))  :
-        sys.exit("❌ Chromosome notation for BAM alignments does not match BAM header")
-    
+        log.error("❌ Chromosome notation for BAM alignments does not match BAM header")
+        sys.exit(1)
+
     else:
         if nomenclature_header.stdout.startswith("chr") and nomenclature_bam.stdout.startswith("chr"):
-            print("BAM file is using UCSC (chr) notation")
+            log.debug("BAM file is using UCSC (chr) notation")
             return "UCSC"
         else:
-            print("BAM file is using ENSEMBL/NCBI (non-chr) notation")
+            log.debug("BAM file is using ENSEMBL/NCBI (non-chr) notation")
             return "ENSEMBL/NCBI"
 
 
@@ -106,13 +114,14 @@ def get_vcf_chr_annotation_style(vcf):
     # cmd = f"bcftools view -h {vcf} | grep '^##contig=' | head -n 1 | awk -F '[<,>]' '{{print $2}}' | awk -F '=' '{{print $1}}'" # test error handling with this
     nomenclature = subprocess.run(cmd, shell=True, check=True, text=True, capture_output=True)
     if nomenclature.returncode != 0:
-        sys.exit(f"❌ Could not determine chromosome nomenclature for --vcf: {vcf}")
+        log.error(f"❌ Could not determine chromosome nomenclature for --vcf: {vcf}")
+        sys.exit(1)
     else:
         if nomenclature.stdout.startswith("chr"):
-            print("VCF file is using UCSC (chr) notation")
+            log.debug("VCF file is using UCSC (chr) notation")
             return "UCSC"
         else:
-            print("VCF file is using ENSEMBL/NCBI (non-chr) notation")
+            log.debug("VCF file is using ENSEMBL/NCBI (non-chr) notation")
             return "ENSEMBL/NCBI"
 
 
@@ -124,7 +133,7 @@ def check_chr_anno(bam, vcf):
         bam (str): path to input bam file
         vcf (str): path to input vcf file (for a single chromosome)
     """
-    print("Checking genome nomenclature for vcf and bam files.")
+    log.debug("Checking genome nomenclature for vcf and bam files.")
     # compare_vcf_bam_script = "/scancestry/scripts/compare_vcf_bam_genome.sh"
     # compare_cmd = f"{compare_vcf_bam_script} {bam} {vcf}"
     # return_code = subprocess.run(compare_cmd, shell=True).returncode
@@ -133,9 +142,10 @@ def check_chr_anno(bam, vcf):
     vcf_anno = get_vcf_chr_annotation_style(vcf)
 
     if bam_anno != vcf_anno:
-        sys.exit("❌ Chromosome nomenclature for --vcf and --bam does not match")
+        log.error("❌ Chromosome nomenclature for --vcf and --bam does not match")
+        sys.exit(1)
     else:
-        print("✅ Chromosome nomenclature matches for vcf and bam!")
+        log.debug("✅ Chromosome nomenclature matches for vcf and bam!")
 
     return bam_anno, vcf_anno
 
@@ -143,7 +153,7 @@ def check_chr_anno(bam, vcf):
 @log_function
 def call_snps(bam, vcf, outdir, chrom):
 
-    print("🏃 Running cellsnp-lite SNP calling...")
+    log.debug("🏃 Running cellsnp-lite SNP calling...")
 
     # make the output directories if they don't already exist
     os.makedirs(f"{outdir}/{chrom}", exist_ok=True)
@@ -163,11 +173,11 @@ def call_snps(bam, vcf, outdir, chrom):
 
     run_subprocess(cellsnp_cmd, "Calling SNPs with cellsnp-lite")
 
-    print("📁 Indexing cellsnp-lite output vcf...")
+    log.debug("📁 Indexing cellsnp-lite output vcf...")
     index_cmd = f"tabix -p vcf {outdir}/{chrom}/cellSNP.cells.vcf.gz"
     run_subprocess(index_cmd, "Indexing cellsnp-lite output vcf")
 
-    print("🧹 Cleaning up temporary files...")
+    log.debug("🧹 Cleaning up temporary files...")
     temp_files = [
         f"{outdir}/{chrom}/cellSNP.base.vcf.gz",
         f"{outdir}/{chrom}/cellSNP.samples.tsv",
@@ -179,7 +189,7 @@ def call_snps(bam, vcf, outdir, chrom):
     for file in temp_files:
         if os.path.exists(file):
             os.remove(file)
-            print(f"🧹 Removed cellsnp output file: {file}")
+            log.debug(f"🧹 Removed cellsnp output file: {file}")
 
 
 @log_function
@@ -192,15 +202,15 @@ def call_chromosome_snps(bam, vcf, outdir, chrom):
         outdir (str): Output directory.
         chrom (str): Chromosome name.
     """
-    print(f"🔍 Checking chromosome annotation for {chrom}...")
+    log.debug(f"🔍 Checking chromosome annotation for {chrom}...")
     bam_anno, vcf_anno = check_chr_anno(bam, vcf)
-    print(f"📞 Calling SNPs for {chrom}...")
+    log.debug(f"📞 Calling SNPs for {chrom}...")
     call_snps(bam, vcf, outdir, chrom)
-    print(f"📞  SNP calling for {chrom} completed.")
+    log.debug(f"📞  SNP calling for {chrom} completed.")
 
     # Handle 'non-chr' style chromosome names
     if bam_anno == "ENSEMBL/NCBI":
-        print("🔃 Converting chromosome name to UCSC 'chr' style for output VCF...")
+        log.debug("🔃 Converting chromosome name to UCSC 'chr' style for output VCF...")
 
         # TODO might be cleaner to just include this in the singularity image rather than manually create the extra file every time
         make_chrom_map_cmd = f'echo -e "1\tchr1\n2\tchr2\n3\tchr3\n4\tchr4\n5\tchr5\n6\tchr6\n7\tchr7\n8\tchr8\n9\tchr9\n10\tchr10\n11\tchr11\n12\tchr12\n13\tchr13\n14\tchr14\n15\tchr15\n16\tchr16\n17\tchr17\n18\tchr18\n19\tchr19\n20\tchr20\n21\tchr21\n22\tchr22\nX\tchrX\nY\tchrY\nM\tchrM\nMT\tchrM" > {outdir}/{chrom}/chr_mapping.txt'
@@ -217,12 +227,12 @@ def call_chromosome_snps(bam, vcf, outdir, chrom):
 
         os.remove(f"{outdir}/{chrom}/chr_mapping.txt")
 
-        print("📁 Indexing renamed-chrs cellsnp-lite output vcf...")
+        log.debug("📁 Indexing renamed-chrs cellsnp-lite output vcf...")
         index_cmd = f"tabix -f -p vcf {outdir}/{chrom}/cellSNP.cells.vcf.gz"
         run_subprocess(index_cmd, "Indexing renamed-chrs cellsnp-lite output vcf")
 
     else:
-        print("✅ Input BAM file is already in UCSC 'chr' style, no conversion needed.")
+        log.debug("✅ Input BAM file is already in UCSC 'chr' style, no conversion needed.")
         # just copy the output VCF to the final name
 
     if not os.path.exists(f"{outdir}/{chrom}/cellSNP.cells.vcf.gz"):
@@ -237,6 +247,7 @@ def main():
     start = timer()
 
     args = parse_arguments()
+    log.setLevel(args.log_level)
 
     # check that the input bam file is indexed
     check_bam_indexed(args.bam)
@@ -261,15 +272,15 @@ def main():
         for i, result in enumerate(results):
             chromosome = list(vcf_path_dict.keys())[i]
             try:
-                print(f"✅ Processed {chromosome} result: {result}")
+                log.info(f"✅ Processed {chromosome} result: {result}")
             except Exception as e:
-                print(f"❌ Error processing {chromosome}: {e}")
+                log.error(f"❌ Error processing {chromosome}: {e}")
 
     end = timer()
     elapsed = str(datetime.timedelta(seconds=(end - start))).split(".")[
         0
     ]  # get runtime in hh::mm:ss
-    print(f"⏰ Calling SNPs finished in {elapsed}")
+    log.info(f"⏰ Calling SNPs finished in {elapsed}")
 
 
 if __name__ == "__main__":

@@ -1,12 +1,14 @@
 import logging
-logger = logging.getLogger(__name__)
 
-# Set the default level on this logger
-logger.setLevel(logging.INFO) 
+logger = logging.getLogger("scancestry")
+
+# Default level; each script overrides this after argparse via
+# `log.setLevel(args.log_level)` so the user's --log-level choice wins.
+logger.setLevel(logging.INFO)
 
 # Prevent logs from going to the root logger
 # This stops duplicate messages from the basicConfig.
-logger.propagate = False 
+logger.propagate = False
 
 # set log formatting. Each log will start with the date, time, log level, script name where the message was called, and the line 
 formatter = logging.Formatter(

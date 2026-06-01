@@ -4,6 +4,7 @@ import subprocess
 import sys
 import csv
 from functools import wraps
+from logger import logger as log
 
 # Argument validation ----
 
@@ -33,9 +34,10 @@ def validate_chr(chr_name):
     valid_chr_list = [f"chr{i}" for i in range(1, 23)]
 
     if chr_name not in valid_chr_list:
-        sys.exit(
+        log.error(
             f"Chromosome name '{chr_name}' not valid; use correct format eg. 'chr1'"
         )
+        sys.exit(1)
     else:
         return chr_name
 
@@ -74,9 +76,10 @@ def get_chr_vcfs(vcf_csv):
                 # make dict with chr number as keys and file paths as values
                 vcf_path_dict[chr_number] = vcf_paths
             else:
-                sys.exit(
+                log.error(
                     "VCF csv should contain only 2 columns (chr number (eg 'chr1') and path to the reference csv)"
                 )
+                sys.exit(1)
 
     return vcf_path_dict
 
@@ -92,8 +95,8 @@ def log_function(func):
         try:
             return func(*args, **kwargs)
         except Exception as e:
-            print(args, kwargs, repr(e), flush=True)
-            sys.exit(e)
+            log.error(f"{func.__name__} failed with args={args}, kwargs={kwargs}: {e!r}")
+            sys.exit(1)
 
             # TODO: for some reason errors not being handled properly. Error in the phasing child processes are not creating error in the parent process; subsequent pipeline steps are still run
 
@@ -116,34 +119,26 @@ def run_subprocess(cmd, step_name):
         step_name (str): Name of the step to use in logging eg "vcf conversion to plink"
     """
 
-    # TODO:
-    #  [] add parameter to modify verbosity setting, eg only print system commands if verbosity='debug'
-
-    print("Running system command:")
-    print(cmd)
+    # Per-subprocess chatter is hidden by default. With ~22 chromosomes running
+    # in parallel each calling run_subprocess multiple times, surfacing this at
+    # INFO would flood the log. Users opt in with --log-level DEBUG. On failure,
+    # the captured stderr is embedded in the log.error message so the cause is
+    # always visible.
+    log.debug(f"Running system command: {cmd}")
 
     process_out = subprocess.run(cmd, shell=True, capture_output=True, text=True)
-    print(process_out.stdout, flush=True)
+
+    if process_out.stdout:
+        log.debug(process_out.stdout)
+    if process_out.stderr:
+        log.debug(process_out.stderr)
 
     if process_out.returncode == 0:
-        if process_out.stderr:
-            print(
-                process_out.stderr,
-                file=sys.stderr,
-                flush=True,  # some of the cmd line tools error without correct exit code, so always print any stderr just in case, could maybe try to parse this and return the correct error code if stderr contains eg "error"
-            )
-        print(f"✅ {step_name} complete!", flush=True)
-
+        log.debug(f"✅ {step_name} complete!")
     else:
-        print(f"❌ {step_name} failed!", flush=True)
-        error_message = (
+        log.error(
             f"❌ {step_name} failed!\n"
             f"Return code: {process_out.returncode}\n"
-            f"Error output: {process_out.stderr}\n\n"
+            f"Error output: {process_out.stderr}"
         )
-        # print(error_message, flush=True)
-        print(
-            error_message, file=sys.stderr, flush=True
-        )  # for some reason the below sys.exit() does not always end parent process // print errors : printing to stderr until i fix
         sys.exit(process_out.returncode)
-        # sys.exit(error_message)

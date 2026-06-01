@@ -1,78 +1,82 @@
-ref_data_dir=$1
+#!/bin/bash
 
-# This can auto-configure the reference data for scAncestry, validates the downloaded files and modifies the paths within the vcf_csv files to point to the new location
+# Post-download configuration for the scAncestry reference data directory.
+# Run automatically at the end of download_ref.sh, or by hand if the ref data
+# dir has been moved/copied and the bundled CSVs need re-pointing.
+#
+# Steps:
+#   1. md5 checksum validation against <ref_data_dir>/checksums.md5
+#   2. Decompress the .geno.gz file (skipped if already decompressed)
+#   3. Rewrite the placeholder path "/path/to/ref_data/" in the bundled CSVs
+#      to point at the actual ref_data_dir absolute path
+#   4. `touch` the GLIMPSE .vcf.gz.tbi index files so they're newer than their
+#      VCFs (some filesystems alter mtime on transfer, breaking GLIMPSE)
 
-if [ -z "${ref_data_dir}" ]; then
-    echo "Error: No path provided"
-    echo "Usage: $0 <reference_data_directory>"
-    # exit 1
-else
-    echo "Provided variables:"
-    echo "1 (output directory): ${ref_data_dir}"
-fi
+log() { echo "$(date '+%Y-%m-%d %H:%M:%S') scancestry [$1] : ${*:2}"; }
 
+main() {
+    # NOTE: do NOT add `set -e` here — see comment in scancestry.sh main().
 
-if [ ! -f "${ref_data_dir}" ]; then 
-    # Check if the path is a directory or a file
-    if [ -d "${ref_data_dir}" ]; then
-        echo "Using existing directory: ${ref_data_dir} ..."
-    else
-        echo "ERROR: Specified path is not a directory. Please provide the path to the reference data directory."
-        exit 1
+    local ref_data_dir="$1"
+
+    [[ -n "$ref_data_dir" ]] \
+        || { log ERROR "Usage: $0 <reference_data_directory>"; return 1; }
+    [[ -d "$ref_data_dir" ]] \
+        || { log ERROR "Not a directory: $ref_data_dir"; return 1; }
+
+    log INFO "ref_data_dir     : $ref_data_dir"
+
+    # 1. Validate checksums
+    [[ -f "$ref_data_dir/checksums.md5" ]] \
+        || { log ERROR "checksums.md5 not found in $ref_data_dir"; return 1; }
+
+    log INFO "Validating checksums for downloaded files..."
+    (
+        cd "$ref_data_dir"
+        md5sum -c checksums.md5 > "$ref_data_dir/md5_check_results.txt"
+    ) || { log ERROR "md5sum -c failed"; return 1; }
+
+    if (( $(grep -c "FAILED" "$ref_data_dir/md5_check_results.txt") > 0 )); then
+        log ERROR "The following files failed md5 checksums:"
+        grep "FAILED" "$ref_data_dir/md5_check_results.txt" >&2
+        return 1
     fi
-else
-    echo "ERROR: Specified path is a file, should be an existing or new directory."
-    exit 1
-fi
 
-# ----------------------------------------------------------------
-# Validate the downloaded files 
-# ----------------------------------------------------------------
+    # 2. Decompress the .geno.gz (idempotent: skip if .geno already there)
+    local geno_gz="$ref_data_dir/gnomad.genomes.v3.1.2.hgdp_tgp.miss0.01.maf0.01.geno.gz"
+    local geno="$ref_data_dir/gnomad.genomes.v3.1.2.hgdp_tgp.miss0.01.maf0.01.geno"
+    if [[ -f "$geno" ]]; then
+        log INFO "Geno file already decompressed: $geno"
+    elif [[ -f "$geno_gz" ]]; then
+        log INFO "Decompressing $geno_gz ..."
+        gunzip "$geno_gz" \
+            || { log ERROR "gunzip failed for $geno_gz"; return 1; }
+    else
+        log ERROR "Neither $geno nor $geno_gz present in $ref_data_dir"
+        return 1
+    fi
 
-# add in some checks to make sure all the files were downloaded 
-cd ${ref_data_dir}
+    # 3. Rewrite placeholder paths in CSVs to the actual ref_data_dir
+    local csv
+    for csv in \
+            "$ref_data_dir/chr_vcf_locations_cellsnplite_chr.csv" \
+            "$ref_data_dir/chr_vcf_locations_cellsnplite_non_chr.csv" \
+            "$ref_data_dir/chr_vcf_locations_glimpse.csv" \
+            "$ref_data_dir/glimpse_chunks.csv"; do
+        [[ -f "$csv" ]] \
+            || { log ERROR "Expected CSV not found: $csv"; return 1; }
+        sed -i "s|/path/to/ref_data/|${ref_data_dir}/|g" "$csv" \
+            || { log ERROR "sed path-rewrite failed for $csv"; return 1; }
+    done
 
-echo "Validating checksums for downloaded files..."
-md5sum -c checksums.md5 > ${ref_data_dir}/md5_check_results.txt
+    # 4. Touch GLIMPSE VCF index files so they are newer than the VCFs
+    log INFO "Touching GLIMPSE VCF index files..."
+    local tbi
+    for tbi in "$ref_data_dir"/ref_vcfs_glimpse/*.vcf.gz.tbi; do
+        [[ -f "$tbi" ]] && touch "$tbi"
+    done
 
-if [[ $(grep "FAILED" ${ref_data_dir}/md5_check_results.txt | wc -l) -gt 0 ]]
-then
-    echo "The following files failed md5checksums"
-    exit 1
-fi
+    log INFO "✅ Reference post-processing complete."
+}
 
- 
-# ----------------------------------------------------------------
-# Configure the reference data
-# ----------------------------------------------------------------
-
-# Set up the paths within the vcf_csv files to point to the correct location using absolute paths
-vcf_csv_cellsnplite_chr="${ref_data_dir}"/chr_vcf_locations_cellsnplite_chr.csv
-vcf_csv_cellsnplite_non_chr="${ref_data_dir}"/chr_vcf_locations_cellsnplite_non_chr.csv
-
-vcf_csv_glimpse="${ref_data_dir}"/chr_vcf_locations_glimpse.csv
-glimpse_chunks_csv="${ref_data_dir}"/glimpse_chunks.csv
-
-# unzip the .geno file 
-gunzip "${ref_data_dir}"/gnomad.genomes.v3.1.2.hgdp_tgp.miss0.01.maf0.01.geno.gz
-
-# use sed to replace the paths in the vcf_csv files with absolute paths based on new location
-sed -i "s|/path/to/ref_data/|${ref_data_dir}/|g" "${vcf_csv_cellsnplite_chr}"
-sed -i "s|/path/to/ref_data/|${ref_data_dir}/|g" "${vcf_csv_cellsnplite_non_chr}"
-sed -i "s|/path/to/ref_data/|${ref_data_dir}/|g" "${vcf_csv_glimpse}"
-sed -i "s|/path/to/ref_data/|${ref_data_dir}/|g" "${glimpse_chunks_csv}"
-
-# re-index the glimpse vcf files 
-# I noticed transferring the index to a new file system can change the file creation date, (even though they have the same checksum) causing an error in glimpse, so we re-index here to ensure index are not older than the vcf files
-# I don't think this happens anymore with rclone but good to protect against this possiblity
-# re-indexing is long and I don't think necessary, can just touch files to make sure newer than the vcf files
-# echo "Re-indexing GLIMPSE VCF files..."
-echo "Touch GLIMPSE VCF index files..."
-
-for tbi in "${ref_data_dir}"/ref_vcfs_glimpse/*.vcf.gz.tbi; do
-    touch $tbi
-done
-
-echo "Touch GLIMPSE VCF index files complete."
-
-# TODO: maybe create all the index files here to reduce # files downloaded 
+main "$@"
