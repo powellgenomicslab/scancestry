@@ -139,7 +139,7 @@ def glimpse_phase_chunk(
     log.debug(f"👁️ Running GLIMPSE phasing for {chrom} chunk {chunk_number}...")
 
     vcf = vcf_path_dict[chrom]
-    log = f"{outdir}/{chrom}/glimpse_chunk_{chunk_number}.log"
+    chunk_log = f"{outdir}/{chrom}/glimpse_chunk_{chunk_number}.log"
 
     glimpse_phase_cmd = f"GLIMPSE_phase --input {input_snps}/{chrom}/cellSNP.cells.vcf.gz \
                 --reference {vcf} \
@@ -148,7 +148,7 @@ def glimpse_phase_chunk(
                 --thread 1 \
                 --map {genome_map} \
                 --output {outdir}/{chrom}/glimpse_imputed_{chunk_number}.bcf \
-                --log {log}"
+                --log {chunk_log}"
 
     run_subprocess(
         glimpse_phase_cmd, f"Glimpse phasing for {chrom} chunk {chunk_number}"
