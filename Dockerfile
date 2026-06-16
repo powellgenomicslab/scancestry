@@ -29,7 +29,12 @@ RUN micromamba install \
 
 RUN micromamba clean --all --yes
 
-RUN curl -Ls http://csg.sph.umich.edu/chaolong/LASER/LASER-2.04.tar.gz | tar xvz
+RUN curl --fail --show-error --location \
+    --retry 5 --retry-delay 5 --retry-all-errors \
+    http://csg.sph.umich.edu/chaolong/LASER/LASER-2.04.tar.gz \
+    -o /tmp/LASER-2.04.tar.gz && \
+    tar xvz -f /tmp/LASER-2.04.tar.gz && \
+    rm -f /tmp/LASER-2.04.tar.gz
 
 # install github packages 
 RUN git clone https://github.com/e-jorsboe/fastNGSadmix.git && \
