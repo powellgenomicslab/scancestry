@@ -10,8 +10,9 @@ ENV LC_ALL="C"
 RUN yum -y update
 RUN yum -y install bzip2 gcc gcc-c++ make zlib-devel git which
 
-# install laser - super long donwload 
-RUN curl -Ls http://csg.sph.umich.edu/chaolong/LASER/LASER-2.04.tar.gz | tar xvz
+# install laser - super long download 
+RUN curl -fL --retry 5 --retry-delay 10 \
+    http://csg.sph.umich.edu/chaolong/LASER/LASER-2.04.tar.gz | tar xz
 
 # install github packages 
 RUN git clone https://github.com/e-jorsboe/fastNGSadmix.git && \
