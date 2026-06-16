@@ -26,7 +26,7 @@ RUN micromamba install \
     r-tidyverse \
     r-argparse \
     pandas \
-    huggingface_hub
+    huggingface_hub>=0.34
 
 RUN micromamba clean --all --yes
 
