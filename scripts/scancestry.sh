@@ -15,12 +15,14 @@ VERSION="0.3.0"
 # [x] --log-level flag, propagated to python stages
 
 # matches the python logger format:
-#   "YYYY-MM-DD HH:MM:SS scancestry [LEVEL] : message"
-log() { echo "$(date '+%Y-%m-%d %H:%M:%S') scancestry [$1] : ${*:2}"; }
+#   "YYYY-MM-DD HH:MM:SS scancestry [LEVEL  ] : message"
+# The level field is padded to 7 chars so the `:` separator lines up across
+# DEBUG / INFO / STAGE / ERROR / WARNING entries.
+log() { printf '%s scancestry [%-7s] : %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$1" "${*:2}"; }
 
 # Same format as log() but uses a distinct [STAGE] level so pipeline stage
 # banners stand out from regular INFO/DEBUG lines when scanning a log.
-log_stage() { echo "$(date '+%Y-%m-%d %H:%M:%S') scancestry [STAGE] : $*"; }
+log_stage() { printf '%s scancestry [%-7s] : %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "STAGE" "$*"; }
 
 show_help() {
     cat << EOF
@@ -94,12 +96,6 @@ main() {
         *) log ERROR "--log-level must be one of DEBUG, INFO, WARNING, ERROR (got: $LOG_LEVEL)"; return 1 ;;
     esac
 
-    log INFO "bam              : $BAM"
-    log INFO "reference        : $REF_DATA_DIR"
-    log INFO "output           : $OUTDIR"
-    log INFO "threads          : $THREADS"
-    log INFO "log-level        : $LOG_LEVEL"
-
     # Validate input files
     [[ -f "$BAM" ]] \
         || { log ERROR "BAM file not found: $BAM"; return 1; }
@@ -123,7 +119,17 @@ main() {
     local SAMPLE_NAME
     SAMPLE_NAME=$(basename "$OUTDIR")
 
-    log_stage "scancestry $VERSION starting for $SAMPLE_NAME"
+    log_stage "🚀 scancestry $VERSION starting for $SAMPLE_NAME"
+
+    # Emit the parsed args as a single multi-line log entry so the banner stays
+    # tidy and it's obvious which values came from the CLI. Embedded newlines
+    # are preserved by printf, so only the first line carries the [INFO] prefix.
+    log INFO "Specified arguments:
+    bam        : $BAM
+    reference  : $REF_DATA_DIR
+    output     : $OUTDIR
+    threads    : $THREADS
+    log-level  : $LOG_LEVEL"
 
     # Check reference files exist
     local hint="Please ensure the reference dataset was downloaded and configured correctly."
@@ -163,7 +169,7 @@ main() {
 
     # Pipeline stages
 
-    log_stage "Stage 1: cellsnp-lite SNP calling"
+    log_stage "📞 Stage 1: cellsnp-lite SNP calling"
     python /scancestry/scripts/01_call_snp.py \
             --bam="$BAM" \
             --vcf-csv="$VCF_CSV" \
@@ -172,7 +178,7 @@ main() {
             --log-level="$LOG_LEVEL" \
         || { log ERROR "❌ Stage 1 (cellsnp-lite SNP calling) failed; stopping pipeline."; return 1; }
 
-    log_stage "Stage 2: GLIMPSE phasing"
+    log_stage "🧬 Stage 2: GLIMPSE phasing"
     python /scancestry/scripts/02_phasing.py \
             --vcf-csv="$VCF_CSV_GLIMPSE" \
             --input-snps="$CELLSNP_OUTDIR" \
@@ -182,7 +188,7 @@ main() {
             --log-level="$LOG_LEVEL" \
         || { log ERROR "❌ Stage 2 (GLIMPSE phasing) failed; stopping pipeline."; return 1; }
 
-    log_stage "Stage 3: LD pruning"
+    log_stage "✂️  Stage 3: LD pruning"
     python /scancestry/scripts/03_pruning.py \
             --vcf-csv="$VCF_CSV_GLIMPSE" \
             --phased-vcf-dir="$GLIMPSE_OUTDIR" \
@@ -191,7 +197,7 @@ main() {
             --log-level="$LOG_LEVEL" \
         || { log ERROR "❌ Stage 3 (LD pruning) failed; stopping pipeline."; return 1; }
 
-    log_stage "Stage 4: TRACE PCA projection"
+    log_stage "📐 Stage 4: TRACE PCA projection"
     python /scancestry/scripts/04_genotype_pca.py \
             --pruned-vcf="$PRUNING_OUTDIR" \
             --outdir="$PCA_OUTDIR" \
@@ -201,7 +207,7 @@ main() {
             --log-level="$LOG_LEVEL" \
         || { log ERROR "❌ Stage 4 (TRACE PCA projection) failed; stopping pipeline."; return 1; }
 
-    log_stage "Stage 5: fastNGSadmix admixture estimation"
+    log_stage "🧮 Stage 5: fastNGSadmix admixture estimation"
     python /scancestry/scripts/05_estimate_admixture.py \
             --pruned-vcf="$PRUNING_OUTDIR" \
             --outdir="$ADMIX_OUTDIR" \
@@ -211,7 +217,7 @@ main() {
             --log-level="$LOG_LEVEL" \
         || { log ERROR "❌ Stage 5 (fastNGSadmix admixture estimation) failed; stopping pipeline."; return 1; }
 
-    log_stage "Stage 6: PCA plot"
+    log_stage "📊 Stage 6: PCA plot"
     Rscript /scancestry/scripts/06_plot_pca.R \
             --sample-coord "$PCA_OUTDIR/trace/superpop_pc10.ProPC.coord" \
             --sample-name "$SAMPLE_NAME" \
@@ -220,14 +226,14 @@ main() {
             --output "$PCA_OUTDIR/trace/pca_plot.png" \
         || { log ERROR "❌ Stage 6 (PCA plot) failed; stopping pipeline."; return 1; }
 
-    log_stage "Stage 7: admixture plot"
+    log_stage "📈 Stage 7: admixture plot"
     Rscript /scancestry/scripts/07_plot_admixture.R \
             --sample-admix-path "$ADMIX_OUTDIR/fastNGSadmix/continental_admixture_no_mideast.qopt" \
             --sample-name "$SAMPLE_NAME" \
             --output "$ADMIX_OUTDIR/fastNGSadmix/admix_plot.png" \
         || { log ERROR "❌ Stage 7 (admixture plot) failed; stopping pipeline."; return 1; }
 
-    log_stage "Stage 8: QC report"
+    log_stage "📋 Stage 8: QC report"
     python /scancestry/scripts/10_compile_results.py \
             --outdir="$OUTDIR" \
             --threads="$THREADS" \

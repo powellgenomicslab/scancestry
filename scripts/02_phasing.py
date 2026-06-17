@@ -312,18 +312,19 @@ def main():
     threads_per_chrom = 1 if nchrom < args.threads else nchrom // args.threads
 
     # ligate the chunks together into phased chromosome, convert to vcf and index
+    chroms = list(set(glimpse_arg_df["chrom"]))
     with ProcessPoolExecutor(max_workers=max(22, nchrom)) as executor:
 
-        result = executor.map(
+        ligate_results = executor.map(
             glimpse_ligate_chunks,
-            set(glimpse_arg_df["chrom"]),
+            chroms,
             repeat(args.outdir),
             repeat(threads_per_chrom),
             repeat(args.min_info),
         )
 
-        for i, result in enumerate(results):
-            chromosome = set(glimpse_arg_df["chrom"])[i]
+        for i, result in enumerate(ligate_results):
+            chromosome = chroms[i]
             try:
                 log.info(f"✅ Processed {chromosome} result: {result}")
             except Exception as e:

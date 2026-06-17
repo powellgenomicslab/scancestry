@@ -140,7 +140,11 @@ def estimate_admixture(outdir, ref_freq, n_ind):
     run_subprocess(estimate_admix_cmd, "Estimating admixture with fastNGSadmix")
 
 
-# TODO wrap all parallel processes into a function
+def prepare_admixture_chromosome(pruned_vcf, outdir, chrom):
+    make_outdir(outdir, chrom)
+    gp_to_gl(pruned_vcf, outdir, chrom)
+    vcf_to_beagle(outdir, chrom)
+    return "Success!"
 
 
 def main():
@@ -153,27 +157,17 @@ def main():
     # execute in parallel across chromosomes
     with ProcessPoolExecutor(max_workers=args.threads) as executor:
 
-        results = executor.map(make_outdir, repeat(args.outdir), chrom_list)
-
-        # print("🏷️ Converting VCF tags...")
         results = executor.map(
-            gp_to_gl, repeat(args.pruned_vcf), repeat(args.outdir), chrom_list
+            prepare_admixture_chromosome,
+            repeat(args.pruned_vcf),
+            repeat(args.outdir),
+            chrom_list,
         )
 
         for i, result in enumerate(results):
             chromosome = chrom_list[i]
             try:
-                log.debug(f"✅ Processed {chromosome} result: {result}")
-            except Exception as e:
-                log.error(f"❌ Error processing {chromosome}: {e}")
-
-        # print("🐶 Converting VCF to Beagle...")
-        results = executor.map(vcf_to_beagle, repeat(args.outdir), chrom_list)
-
-        for i, result in enumerate(results):
-            chromosome = chrom_list[i]
-            try:
-                log.debug(f"✅ Processed {chromosome} result: {result}")
+                log.info(f"✅ Processed {chromosome} result: {result}")
             except Exception as e:
                 log.error(f"❌ Error processing {chromosome}: {e}")
 
