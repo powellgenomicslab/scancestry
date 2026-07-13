@@ -34,7 +34,8 @@ RUN micromamba install \
     cellsnp-lite \
     r-tidyverse \
     r-argparse \
-    pandas 
+    pandas \
+    pytest
 
 RUN micromamba clean --all --yes
 
