@@ -78,10 +78,10 @@ def get_bam_chr_annotation_style(bam):
     """
     cmd = f"samtools view -H {bam} | grep '^@SQ' | head -n 1 | awk '{{print $2}}' | cut -d ':' -f 2"
     # result = run_subprocess(cmd, "Getting chromosome annotation style")
-    nomenclature_header = subprocess.run(cmd, shell=True, check=True, text=True, capture_output=True)
+    nomenclature_header = subprocess.run(cmd, shell=True, text=True, capture_output=True)
 
     cmd = f"samtools view {bam} | head -n 1 | awk '{{print $3}}'"
-    nomenclature_bam = subprocess.run(cmd, shell=True, check=True, text=True, capture_output=True)
+    nomenclature_bam = subprocess.run(cmd, shell=True, text=True, capture_output=True)
 
     if nomenclature_header.returncode != 0 or nomenclature_bam.returncode != 0:
         log.error(f"❌ Could not determine chromosome nomenclature for --bam: {bam}")
@@ -112,7 +112,7 @@ def get_vcf_chr_annotation_style(vcf):
     """
     cmd = f"bcftools view -h {vcf} | grep '^##contig=' | head -n 1 | awk -F '[<,>]' '{{print $2}}' | awk -F '=' '{{print $2}}'"
     # cmd = f"bcftools view -h {vcf} | grep '^##contig=' | head -n 1 | awk -F '[<,>]' '{{print $2}}' | awk -F '=' '{{print $1}}'" # test error handling with this
-    nomenclature = subprocess.run(cmd, shell=True, check=True, text=True, capture_output=True)
+    nomenclature = subprocess.run(cmd, shell=True, text=True, capture_output=True)
     if nomenclature.returncode != 0:
         log.error(f"❌ Could not determine chromosome nomenclature for --vcf: {vcf}")
         sys.exit(1)

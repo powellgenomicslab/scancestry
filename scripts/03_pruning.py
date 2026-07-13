@@ -306,7 +306,7 @@ def prune(vcf, outdir, chrom, threads=1):
     remove_plink(
         f"{output_ref_plink_shared}_pruned"
     )  # remove pruned ref - not used downstream
-    remove_plink("f{plink_shared}_pruned_temp")
+    remove_plink(f"{plink_shared}_pruned_temp")
 
     for file in [
         f"{outdir}/{chrom}/snps2keep.txt",
