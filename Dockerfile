@@ -39,7 +39,7 @@ RUN micromamba install \
 RUN micromamba clean --all --yes
 
 # pip install hf; note: using pip for separate dependencies to the micromamba env
-RUN pip install huggingface_hub
+RUN pip install "huggingface_hub>=0.34"
 
 # copy scancestry scripts into the docker image
 RUN mkdir scancestry
