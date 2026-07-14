@@ -1,5 +1,6 @@
 import argparse
 import os
+import sys
 from utility_functions import (
     validate_file,
     validate_directory,
@@ -33,6 +34,7 @@ def parse_arguments():
     parser.add_argument(
         "--n-ind",
         type=lambda x: validate_file(x, "--n-ind"),
+        required=True,
         help="Path to .nInd file containing number of individuals in each reference population",
     )
     parser.add_argument(
@@ -137,7 +139,17 @@ def estimate_admixture(outdir, ref_freq, n_ind):
     os.makedirs(f"{outdir}/fastNGSadmix", exist_ok=True)
 
     estimate_admix_cmd = f"{fastNGSadmix_path} -likes {merged_beagle_gz} -fname {ref_freq} -Nname {n_ind} -out {admix_output} -whichPops 'all'"
-    run_subprocess(estimate_admix_cmd, "Estimating admixture with fastNGSadmix")
+    result = run_subprocess(estimate_admix_cmd, "Estimating admixture with fastNGSadmix")
+
+    # fastNGSadmix exits 0 even on argument errors 
+    # confirm output file was generated, otherwise log error and exit
+    qopt_file = f"{admix_output}.qopt"
+    if not os.path.isfile(qopt_file):
+        log.error(
+            f"❌ fastNGSadmix produced no output at {qopt_file}\n"
+            f"Tool output:\n{result.stdout}"
+        )
+        sys.exit(1)
 
 
 def prepare_admixture_chromosome(pruned_vcf, outdir, chrom):

@@ -142,3 +142,5 @@ def run_subprocess(cmd, step_name):
             f"Error output: {process_out.stderr}"
         )
         sys.exit(process_out.returncode)
+
+    return process_out
