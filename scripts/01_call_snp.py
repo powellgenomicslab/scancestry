@@ -134,9 +134,6 @@ def check_chr_anno(bam, vcf):
         vcf (str): path to input vcf file (for a single chromosome)
     """
     log.debug("Checking genome nomenclature for vcf and bam files.")
-    # compare_vcf_bam_script = "/scancestry/scripts/compare_vcf_bam_genome.sh"
-    # compare_cmd = f"{compare_vcf_bam_script} {bam} {vcf}"
-    # return_code = subprocess.run(compare_cmd, shell=True).returncode
 
     bam_anno = get_bam_chr_annotation_style(bam)
     vcf_anno = get_vcf_chr_annotation_style(vcf)
