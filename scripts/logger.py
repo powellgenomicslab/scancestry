@@ -10,11 +10,16 @@ logger.setLevel(logging.INFO)
 # This stops duplicate messages from the basicConfig.
 logger.propagate = False
 
-# set log formatting. Each log will start with the date, time, log level, script name where the message was called, and the line
-# `%(levelname)-7s` left-pads the level name to 7 chars so the `:` separator
-# lines up across DEBUG / INFO / STAGE / ERROR / WARNING entries.
-formatter = logging.Formatter(
-    fmt="%(asctime)s %(name)s [%(levelname)-7s] : %(message)s",
+# Pad the whole `[LEVEL]` block so the `:` aligns but the `]` sits flush
+# against the level name (max width is [WARNING] = 9 chars).
+class LevelBracketFormatter(logging.Formatter):
+    def format(self, record):
+        record.levelbracket = f"[{record.levelname}]".ljust(9)
+        return super().format(record)
+
+
+formatter = LevelBracketFormatter(
+    fmt="%(asctime)s %(name)s %(levelbracket)s : %(message)s",
     datefmt="%Y-%m-%d %H:%M:%S"
 )
 

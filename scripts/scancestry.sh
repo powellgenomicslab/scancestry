@@ -14,15 +14,11 @@ VERSION="0.3.0"
 # [x] sourced-safe: wrap in main(), use return instead of exit
 # [x] --log-level flag, propagated to python stages
 
-# matches the python logger format:
-#   "YYYY-MM-DD HH:MM:SS scancestry [LEVEL  ] : message"
-# The level field is padded to 7 chars so the `:` separator lines up across
-# DEBUG / INFO / STAGE / ERROR / WARNING entries.
-log() { printf '%s scancestry [%-7s] : %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$1" "${*:2}"; }
+# matches the python logger format: "YYYY-MM-DD HH:MM:SS scancestry [LEVEL]   : message"
+# Pad the whole [LEVEL] block to 9 chars ([WARNING] is the widest) so the `:` aligns.
+log() { printf '%s scancestry %-9s : %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "[$1]" "${*:2}"; }
 
-# Same format as log() but uses a distinct [STAGE] level so pipeline stage
-# banners stand out from regular INFO/DEBUG lines when scanning a log.
-log_stage() { printf '%s scancestry [%-7s] : %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "STAGE" "$*"; }
+log_stage() { printf '%s scancestry %-9s : %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "[STAGE]" "$*"; }
 
 show_help() {
     cat << EOF
