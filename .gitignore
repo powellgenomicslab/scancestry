@@ -7,9 +7,9 @@ LASER-2.04/*
 fastNGSadmix/*
 trace.conf
 
-# testing data and output 
-test_outdir_singularity*
-test*
+# testing data and output (root-anchored so this doesn't also match
+# tests/test_*.py in the pytest suite, which we want tracked)
+/test_*
 
 # reference data for running locally 
 refdata/*
