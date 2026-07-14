@@ -1,5 +1,6 @@
 #!/bin/bash
 
+set -o pipefail
 
 BAM=$1
 VCF=$2
@@ -9,7 +10,7 @@ VCF=$2
 # VCF=/directflow/SCCGGroupShare/projects/SNP_Genotype_Processing/Imputation/12_Powell_250324/data/Imputation_input.vcf ## no chr
 
 
-if $(samtools view $BAM | head -n 1 | awk '{print $3}' | grep -q 'chr')
+if $(samtools view "$BAM" | head -n 1 | awk '{print $3}' | grep -q 'chr')
 then
     echo "BAM file is using chr notation"
     bam_genome="UCSC"
@@ -19,9 +20,9 @@ else
 fi
 
 
-if (echo $VCF | grep -q ".gz")
+if (echo "$VCF" | grep -q ".gz")
 then
-    if $(zgrep -v "#" $VCF | head -n 1 | grep -q "^chr")
+    if $(zgrep -v "#" "$VCF" | head -n 1 | grep -q "^chr")
     then
         echo "VCF file is using chr notation"
         vcf_genome="UCSC"
@@ -30,7 +31,7 @@ then
         vcf_genome="ENSEMBL/NCBI"
     fi
 else
-    if $(grep -v "#" $VCF | head -n 1 | grep -q "^chr")
+    if $(grep -v "#" "$VCF" | head -n 1 | grep -q "^chr")
     then
         echo "VCF file is using chr notation"
         vcf_genome="UCSC"
@@ -40,7 +41,7 @@ else
     fi
 fi
 
-if [ $bam_genome == $vcf_genome ]
+if [ "$bam_genome" == "$vcf_genome" ]
 then
     echo "BAM and VCF files are using the same genome notation"
     exit 0
