@@ -1,4 +1,4 @@
-name: build and push docker image
+name: build, test, and push docker image
 
 on:
   push:
@@ -30,7 +30,25 @@ jobs:
             type=raw,value=dev,enable=${{ !startsWith(github.ref, 'refs/tags/') }}
             type=semver,pattern={{version}}
 
-      - name: build and push
+      - name: build image (load locally, no push)
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/amd64
+          load: true
+          push: false
+          tags: scancestry:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: run pytest inside the built image
+        run: |
+          docker run --rm \
+            -v ${{ github.workspace }}:/repo -w /repo \
+            scancestry:ci \
+            python3 -m pytest tests/ -v
+
+      - name: push image
         uses: docker/build-push-action@v7
         with:
           context: .
