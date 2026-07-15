@@ -4,6 +4,10 @@ on:
   push:
     branches: ['**']
     tags: ['v*']
+    paths-ignore:
+      - '**.md'
+      - 'images/**'
+      - 'LICENSE'
   workflow_dispatch:
 
 jobs:
