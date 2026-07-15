@@ -1,6 +1,6 @@
 <img src="images/logo_v1.png" alt="scAncestry logo" height="75"/>
 
-[![Docker Image Version (latest semver)](https://img.shields.io/docker/v/blakebowen/scancestry?sort=semver)](https://hub.docker.com/repository/docker/blakebowen/scancestry/general) [![Docker Pulls](https://img.shields.io/docker/pulls/blakebowen/scancestry)](https://hub.docker.com/repository/docker/blakebowen/scancestry/general) [![Docker Image Size](https://img.shields.io/docker/image-size/blakebowen/scancestry)](https://hub.docker.com/repository/docker/blakebowen/scancestry/general)
+[![Docker Image Version (latest semver)](https://img.shields.io/docker/v/blakebowen/scancestry?sort=semver)](https://hub.docker.com/repository/docker/blakebowen/scancestry/general) [![Docker Pulls](https://img.shields.io/docker/pulls/blakebowen/scancestry)](https://hub.docker.com/repository/docker/blakebowen/scancestry/general) [![Docker Image Size](https://img.shields.io/docker/image-size/blakebowen/scancestry)](https://hub.docker.com/repository/docker/blakebowen/scancestry/general) [![HuggingFace Dataset](https://img.shields.io/badge/🤗%20Dataset-scancestry--reference--data-yellow)](https://huggingface.co/datasets/powellgenomicslab/scancestry-reference-data) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 <!--
 add these when we make it public
