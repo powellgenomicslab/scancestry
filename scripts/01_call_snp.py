@@ -7,8 +7,6 @@ from concurrent.futures import ProcessPoolExecutor
 from itertools import repeat
 from utility_functions import (
     validate_file,
-    validate_directory,
-    validate_chr,
     run_subprocess,
     get_chr_vcfs,
     log_function,

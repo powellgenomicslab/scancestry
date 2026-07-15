@@ -1,15 +1,9 @@
 import argparse
-import os
 import subprocess
 import pandas as pd
-from timeit import default_timer as timer
-import datetime
 from concurrent.futures import ProcessPoolExecutor
 from itertools import repeat
 import warnings
-from utility_functions import (
-    validate_file,
-)
 from logger import logger as log
 
 def parse_arguments():

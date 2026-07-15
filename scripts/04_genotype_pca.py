@@ -2,8 +2,6 @@ import argparse
 import os
 from utility_functions import (
     validate_file,
-    validate_directory,
-    make_outdir,
     run_subprocess,
 )
 from timeit import default_timer as timer
