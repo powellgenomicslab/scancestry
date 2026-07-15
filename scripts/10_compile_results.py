@@ -1,15 +1,10 @@
 import argparse
-import os
 import subprocess
 import pandas as pd
-from timeit import default_timer as timer
-import datetime
 from concurrent.futures import ProcessPoolExecutor
 from itertools import repeat
 import warnings
-from utility_functions import (
-    validate_file,
-)
+from logger import logger as log
 
 def parse_arguments():
     parser = argparse.ArgumentParser(
@@ -25,6 +20,12 @@ def parse_arguments():
 
     parser.add_argument(
         "--threads", type=int, default=1, help="Number of threads to use"
+    )
+    parser.add_argument(
+        "--log-level",
+        choices=["DEBUG", "INFO", "WARNING", "ERROR"],
+        default="INFO",
+        help="Logging verbosity (default: INFO)",
     )
 
 
@@ -46,10 +47,11 @@ def get_n_variants_cellsnplite(outdir:str, chrom:str) -> int:
     vcf = f"{outdir}/cellsnp-lite/{chrom}/cellSNP.cells.vcf.gz"
 
     get_n_snps_cmd = f"bcftools stats {vcf} | grep '^SN.*number of SNPs' | cut -f 4" # parse output field from bcftools stats 
-    nsnps_result = subprocess.run(get_n_snps_cmd, shell=True, check=True, text=True, capture_output=True)
+    nsnps_result = subprocess.run(get_n_snps_cmd, shell=True, text=True, capture_output=True)
 
     if nsnps_result.returncode != 0:
-        exit('Error: ❌ Could not determine number of SNPs called by cellsnp-lite')
+        log.error('❌ Could not determine number of SNPs called by cellsnp-lite')
+        exit(1)
     else:
         return int(nsnps_result.stdout)
 
@@ -68,10 +70,11 @@ def get_info_filtered_stats(outdir:str, chrom:str) -> dict:
     vcf = f"{outdir}/glimpse/{chrom}/cellSNP.cells.phased.filtered.info.vcf.gz"
 
     cmd = f"bcftools stats -s - {vcf}" # PSC line gives per-sample 0/0, 0/1, 1/1 counts
-    result = subprocess.run(cmd, shell=True, check=True, text=True, capture_output=True)
+    result = subprocess.run(cmd, shell=True, text=True, capture_output=True)
 
     if result.returncode != 0:
-        exit('Error: ❌ Could not get bcftools stats for post-imputation INFO-filtered VCF')
+        log.error('❌ Could not get bcftools stats for post-imputation INFO-filtered VCF')
+        exit(1)
 
     n_snps = n_ref_hom = n_non_ref_hom = n_hets = None
     for line in result.stdout.splitlines():
@@ -98,12 +101,13 @@ def get_n_variants_admixture(outdir:str) -> int:
     # Get number of rows in the beagle file used for input into admixture estimation 
     beagle_file = f"{outdir}/admix/merged/cellSNP.cells.phased.filtered.info.pruned.beagle.gl.gz"
     get_n_snps_cmd = f"zcat {beagle_file} | wc -l" # just get rownum for the beagle file 
-    nsnps_result = subprocess.run(get_n_snps_cmd, shell=True, check=True, text=True, capture_output=True)
+    nsnps_result = subprocess.run(get_n_snps_cmd, shell=True, text=True, capture_output=True)
 
     if nsnps_result.returncode != 0:
-        exit('Error: ❌ Could not determine number of SNPs used for admixture estimation')
+        log.error('❌ Could not determine number of SNPs used for admixture estimation')
+        exit(1)
     else:
-        return (int(nsnps_result.stdout) - 1) # minus one to account for the row names 
+        return (int(nsnps_result.stdout) - 1) # minus one to account for the row names
 
 
 def get_qc_metrics_trace(outdir:str) -> dict:
@@ -162,7 +166,8 @@ def write_qc_report(outdir:str, n_var_cellsnp:int, info_filtered_totals:dict, n_
 
 def main():
     args = parse_arguments()
-    
+    log.setLevel(args.log_level)
+
     # get various qc metrics. Performs some checks and write to output qc report tsv
 
     # get the number of variants called in each chromosome by cellsnp-lite (raw, pre-imputation)

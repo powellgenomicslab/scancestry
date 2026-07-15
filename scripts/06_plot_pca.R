@@ -1,5 +1,7 @@
-library(tidyverse)
-library(argparse)
+suppressWarnings(suppressPackageStartupMessages({
+    library(tidyverse)
+    library(argparse)
+}))
 
 # Create a parser
 parser <- ArgumentParser(description = "Script for PCA analysis with sample and reference data.")
@@ -91,15 +93,19 @@ size_pal <- setNames(ancestry_aes_mappings$sizes, ancestry_aes_mappings$ancestri
 
 ## read in the data
 
-sample_pca <- read_tsv(args$sample_coord) %>%
+# Explicit col_types on every read_*() avoids readr's column-spec messages
+# and locks in the schema (popID/indivID as chr, all PC/L/K/t/Z columns as dbl).
+pca_coord_cols <- cols(popID = "c", indivID = "c", .default = "d")
+
+sample_pca <- read_tsv(args$sample_coord, col_types = pca_coord_cols) %>%
     mutate(dataset = "query")
 
-ref_pca <- read_tsv(args$ref_coord) %>%
+ref_pca <- read_tsv(args$ref_coord, col_types = pca_coord_cols) %>%
     mutate(dataset = "reference") %>%
     mutate(indivID = str_remove(indivID, pattern = "^0_"))
 
 # NOTE: We can remove this step if we modify the provided reference metadata to have these nicely formatted labels instead??
-ref_metadata <- read_csv(args$ref_metadata_path) %>%
+ref_metadata <- read_csv(args$ref_metadata_path, col_types = cols(.default = "c")) %>%
     mutate(SuperPopID = case_match(
         SuperPopID,
         "Oceania" ~ "Oceanian",

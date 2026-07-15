@@ -14,6 +14,7 @@ from utility_functions import (
     get_chr_vcfs,
     log_function,
 )
+from logger import logger as log
 
 
 def parse_arguments():
@@ -49,6 +50,12 @@ def parse_arguments():
     parser.add_argument(
         "--threads", type=int, default=1, help="Number of threads to use"
     )
+    parser.add_argument(
+        "--log-level",
+        choices=["DEBUG", "INFO", "WARNING", "ERROR"],
+        default="INFO",
+        help="Logging verbosity (default: INFO)",
+    )
 
     return parser.parse_args()
 
@@ -64,7 +71,7 @@ def remove_plink(plink_prefix):
     for suffix in ["pgen", "psam", "pvar", "log", "prune.in", "prune.out"]:
 
         if os.path.isfile(f"{plink_prefix}.{suffix}"):
-            print(f"🧹Removing temporary file: {plink_prefix}.{suffix}")
+            log.debug(f"🧹Removing temporary file: {plink_prefix}.{suffix}")
             os.remove(f"{plink_prefix}.{suffix}")
 
 
@@ -85,7 +92,7 @@ def vcf_to_plink(phased_vcf_dir, outdir, chrom, threads=1):
 
     vcf_to_plink_cmd = f"plink2 --vcf {vcf} --make-pgen --out {plink} --max-alleles 2 --silent --threads {threads}"
 
-    print(
+    log.debug(
         f"🔁 Converting vcf: {phased_vcf_dir} to plink at output directory: {phased_vcf_dir}/{chrom}/cellSNP.cells.phased"
     )
 
@@ -113,7 +120,7 @@ def vcf_to_plink(phased_vcf_dir, outdir, chrom, threads=1):
     )
     # file cleanup
     if os.path.isfile(f"{plink}_tmp.pvar"):
-        print(f"🧹Removing temporary plink .pvar file: {plink}_tmp.pvar")
+        log.debug(f"🧹Removing temporary plink .pvar file: {plink}_tmp.pvar")
         os.remove(f"{plink}_tmp.pvar")
 
 
@@ -132,13 +139,13 @@ def vcf_to_plink_ref(vcf, outdir, chrom, threads=1):
     output_ref_plink = f"{outdir}/{chrom}/ref"
     vcf_to_plink_cmd = f"plink2 --vcf {vcf} --make-pgen --out {output_ref_plink} --silent --max-alleles 2 --threads {threads}"
 
-    print(f"🔁 Converting vcf: {vcf} to plink at output directory: {outdir}/{chrom}")
+    log.debug(f"🔁 Converting vcf: {vcf} to plink at output directory: {outdir}/{chrom}")
 
     run_subprocess(cmd=vcf_to_plink_cmd, step_name="Reference VCF to plink conversion")
 
     # # file cleanup
     if os.path.isfile(f"{output_ref_plink}_tmp.pvar"):
-        print(f"🧹Removing temporary plink .pvar file: {output_ref_plink}_tmp.pvar")
+        log.debug(f"🧹Removing temporary plink .pvar file: {output_ref_plink}_tmp.pvar")
         os.remove(f"{output_ref_plink}_tmp.pvar")
 
 
@@ -155,7 +162,7 @@ def extract_shared_snps(vcf, outdir, chrom, threads=1):
     Raises:
         ValueError: ValueError if vcf not ending in ".vcf.gz"
     """
-    print(
+    log.debug(
         f"🪝 Extracting shared SNPs between input data and reference data (chromosome: {chrom}) ..."
     )
 
@@ -185,7 +192,7 @@ def extract_shared_snps(vcf, outdir, chrom, threads=1):
     remove_plink(output_ref_plink)
 
     for file in [f"{output_ref_plink}.snps_ref", f"{plink}.snps"]:
-        print(f"🧹Removing temporary file: {outdir}/{chrom}/ld_snps2filter.tsv")
+        log.debug(f"🧹Removing temporary file: {outdir}/{chrom}/ld_snps2filter.tsv")
         os.remove(file)
 
 @log_function
@@ -200,7 +207,7 @@ def prune(vcf, outdir, chrom, threads=1):
     Raises:
         ValueError: ValueError if vcf not ending in ".vcf.gz"
     """
-    print(f"🪴 Performing LD-pruning (chromosome: {chrom}) ...")
+    log.debug(f"🪴 Performing LD-pruning (chromosome: {chrom}) ...")
 
     plink_shared = f"{outdir}/{chrom}/cellSNP.cells.phased.filtered.info_shared_snps"
 
@@ -299,7 +306,7 @@ def prune(vcf, outdir, chrom, threads=1):
     remove_plink(
         f"{output_ref_plink_shared}_pruned"
     )  # remove pruned ref - not used downstream
-    remove_plink("f{plink_shared}_pruned_temp")
+    remove_plink(f"{plink_shared}_pruned_temp")
 
     for file in [
         f"{outdir}/{chrom}/snps2keep.txt",
@@ -308,7 +315,7 @@ def prune(vcf, outdir, chrom, threads=1):
         f"{plink_shared}_pruned_temp.pvar",
     ]:
         if os.path.isfile(file):
-            print(f"🧹Removing temporary file: {file}")
+            log.debug(f"🧹Removing temporary file: {file}")
             os.remove(file)
 
 
@@ -323,7 +330,7 @@ def filter_umi(phased_vcf_dir, outdir, chrom, threads=1):
     threads (int): number of threads to use
     """
 
-    print(f"🪴 Applying LD-pruning to CellSNP VCF (chromosome: {chrom}) ...")
+    log.debug(f"🪴 Applying LD-pruning to CellSNP VCF (chromosome: {chrom}) ...")
 
     vcf = f"{phased_vcf_dir}/{chrom}/cellSNP.cells.phased.filtered.info.vcf.gz"
     plink_pruned = (
@@ -366,7 +373,7 @@ def filter_raf(min_raf, outdir, chrom, threads):
         threads (int): Number of threads to use
     """
 
-    print(f"🧬 Filtering pruned sample VCF for RAF > {min_raf} (chromosome: {chrom}).")
+    log.debug(f"🧬 Filtering pruned sample VCF for RAF > {min_raf} (chromosome: {chrom}).")
 
     # Generate path to the pruned cellSNP SNPs vcf
     pruned_vcf = f"{outdir}/{chrom}/cellSNP.cells.phased.filtered.info.pruned.vcf.gz"
@@ -409,13 +416,13 @@ def prune_chromosome(phased_vcf_dir, vcf, min_raf, outdir, chrom, threads=1):
 def main():
     start = timer()
     args = parse_arguments()
+    log.setLevel(args.log_level)
 
     # chrom_list = [f'chr{i}' for i in range(1, 23)] replace this with keys in chrom dictionary
     vcf_path_dict = get_chr_vcfs(args.vcf_csv)
 
-    ## DEBUGGING:
-    print(vcf_path_dict)
-    print(args)
+    log.debug(f"vcf_path_dict: {vcf_path_dict}")
+    log.debug(f"args: {args}")
 
     # map functions across each chromosome
 
@@ -432,14 +439,14 @@ def main():
         for i, result in enumerate(results):
             chromosome = list(vcf_path_dict.keys())[i]
             try:
-                print(f"✅ Processed {chromosome} result: {result}")
+                log.info(f"✅ Processed {chromosome} result: {result}")
             except Exception as e:
-                print(f"❌ Error processing {chromosome}: {e}")
+                log.error(f"❌ Error processing {chromosome}: {e}")
     end = timer()
     elapsed = str(datetime.timedelta(seconds=(end - start))).split(".")[
         0
     ]  # get runtime in hh::mm:ss
-    print(f"⏰ Pruning finished in {elapsed}")
+    log.info(f"⏰ Pruning finished in {elapsed}")
 
 
 if __name__ == "__main__":

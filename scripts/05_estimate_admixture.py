@@ -1,5 +1,6 @@
 import argparse
 import os
+import sys
 from utility_functions import (
     validate_file,
     validate_directory,
@@ -10,6 +11,7 @@ from concurrent.futures import ProcessPoolExecutor
 from itertools import repeat
 from timeit import default_timer as timer
 import datetime
+from logger import logger as log
 
 
 def parse_arguments():
@@ -32,6 +34,7 @@ def parse_arguments():
     parser.add_argument(
         "--n-ind",
         type=lambda x: validate_file(x, "--n-ind"),
+        required=True,
         help="Path to .nInd file containing number of individuals in each reference population",
     )
     parser.add_argument(
@@ -39,6 +42,12 @@ def parse_arguments():
     )
     parser.add_argument(
         "--threads", type=int, default=1, help="Number of threads to use"
+    )
+    parser.add_argument(
+        "--log-level",
+        choices=["DEBUG", "INFO", "WARNING", "ERROR"],
+        default="INFO",
+        help="Logging verbosity (default: INFO)",
     )
 
     return parser.parse_args()
@@ -89,7 +98,7 @@ def merge_beagle(outdir):
         for i in range(1, 23)
     ]
 
-    print(f'🐶 Merging beagle files: {", ".join(beagle_chr_files)}')
+    log.debug(f'🐶 Merging beagle files: {", ".join(beagle_chr_files)}')
 
     # output
     merged_beagle = (
@@ -130,44 +139,49 @@ def estimate_admixture(outdir, ref_freq, n_ind):
     os.makedirs(f"{outdir}/fastNGSadmix", exist_ok=True)
 
     estimate_admix_cmd = f"{fastNGSadmix_path} -likes {merged_beagle_gz} -fname {ref_freq} -Nname {n_ind} -out {admix_output} -whichPops 'all'"
-    run_subprocess(estimate_admix_cmd, "Estimating admixture with fastNGSadmix")
+    result = run_subprocess(estimate_admix_cmd, "Estimating admixture with fastNGSadmix")
+
+    # fastNGSadmix exits 0 even on argument errors 
+    # confirm output file was generated, otherwise log error and exit
+    qopt_file = f"{admix_output}.qopt"
+    if not os.path.isfile(qopt_file):
+        log.error(
+            f"❌ fastNGSadmix produced no output at {qopt_file}\n"
+            f"Tool output:\n{result.stdout}"
+        )
+        sys.exit(1)
 
 
-# TODO wrap all parallel processes into a function
+def prepare_admixture_chromosome(pruned_vcf, outdir, chrom):
+    make_outdir(outdir, chrom)
+    gp_to_gl(pruned_vcf, outdir, chrom)
+    vcf_to_beagle(outdir, chrom)
+    return "Success!"
 
 
 def main():
     start = timer()
 
     args = parse_arguments()
+    log.setLevel(args.log_level)
     chrom_list = [f"chr{i}" for i in range(1, 23)]
 
     # execute in parallel across chromosomes
     with ProcessPoolExecutor(max_workers=args.threads) as executor:
 
-        results = executor.map(make_outdir, repeat(args.outdir), chrom_list)
-
-        # print("🏷️ Converting VCF tags...")
         results = executor.map(
-            gp_to_gl, repeat(args.pruned_vcf), repeat(args.outdir), chrom_list
+            prepare_admixture_chromosome,
+            repeat(args.pruned_vcf),
+            repeat(args.outdir),
+            chrom_list,
         )
 
         for i, result in enumerate(results):
             chromosome = chrom_list[i]
             try:
-                print(f"✅ Processed {chromosome} result: {result}")
+                log.info(f"✅ Processed {chromosome} result: {result}")
             except Exception as e:
-                print(f"❌ Error processing {chromosome}: {e}")
-
-        # print("🐶 Converting VCF to Beagle...")
-        results = executor.map(vcf_to_beagle, repeat(args.outdir), chrom_list)
-
-        for i, result in enumerate(results):
-            chromosome = chrom_list[i]
-            try:
-                print(f"✅ Processed {chromosome} result: {result}")
-            except Exception as e:
-                print(f"❌ Error processing {chromosome}: {e}")
+                log.error(f"❌ Error processing {chromosome}: {e}")
 
     merge_beagle(outdir=args.outdir)
 
@@ -177,7 +191,7 @@ def main():
     elapsed = str(datetime.timedelta(seconds=(end - start))).split(".")[
         0
     ]  # get runtime in hh::mm:ss
-    print(f"⏰ Admixture estimation finished in {elapsed}")
+    log.info(f"⏰ Admixture estimation finished in {elapsed}")
 
 
 if __name__ == "__main__":

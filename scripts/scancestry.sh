@@ -1,5 +1,7 @@
 #!/bin/bash
 
+VERSION="0.3.0"
+
 # TODOs:
 
 # [x] enhance arg parsing including named arguments instead of positional
@@ -9,297 +11,230 @@
 # [x] add checking for correct running between each command
 # [] add restart from middle if intermediary files present
 # [x] new script to compute QC stats and compile qc report for sample
+# [x] sourced-safe: wrap in main(), use return instead of exit
+# [x] --log-level flag, propagated to python stages
 
-# Set default argument values ----
-
-# Initialize required variables before getopt populates them
-BAM=""
-REF_DATA_DIR=""
-OUTDIR=""
-THREADS=22
-
-# Function to display help message ----
+# matches the python logger format: "YYYY-MM-DD HH:MM:SS scancestry [LEVEL]   : message"
+# Pad the whole [LEVEL] block to 9 chars ([WARNING] is the widest) so the `:` aligns.
+log() { printf '%s scancestry %-9s : %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "[$1]" "${*:2}"; }
 
 show_help() {
     cat << EOF
 Usage: $(basename "$0") [OPTIONS]
 
 Description:
-    scAncestry calculates ancestry principal components and admixture percentages of 
+    scAncestry calculates ancestry principal components and admixture percentages of
     individual samples from single-cell CRAM or BAM files using a built-in reference panel.
 
 Required Arguments:
     -b, --bam FILE          Path to BAM file
     -r, --reference DIR     Path to reference data directory
     -o, --output DIR        Path to output directory
-   
+
 Optional Arguments:
     -t, --threads NUM       Number of threads to use (default: 22)
+    -l, --log-level LEVEL   Verbosity level used for logging: DEBUG, INFO, WARNING, ERROR (default: INFO)
     -h, --help              Show this help message and exit
+    -V, --version           Show version and exit
 
 Examples:
     $(basename "$0") -b sample.bam -r /ref/data -o /output -t 8
     $(basename "$0") --bam sample.bam --reference /ref/data --output /output --threads 22
+    $(basename "$0") --bam sample.bam --reference /ref/data --output /output --log-level DEBUG
 
 EOF
 }
 
-# Arg parsing ----
+main() {
+    # NOTE: do NOT add `set -e` here. `set -e` set inside a function persists
+    # in the calling shell — when sourced (`. scancestry.sh`), a non-zero
+    # return from main triggers `set -e` in the user's interactive shell and
+    # kills their terminal. Every command below has an explicit
+    # `|| { log ERROR ...; return 1; }` guard instead.
 
-VALID_ARGS=$(getopt -o b:r:o:t:h --long bam:,reference:,output:,threads:,help -- "$@")
+    # Defaults
+    local BAM=""
+    local REF_DATA_DIR=""
+    local OUTDIR=""
+    local THREADS=22
+    local LOG_LEVEL="INFO"
 
-if [[ $? -ne 0 ]]; then
-    exit 1
-fi 
+    # Arg parsing
+    local VALID_ARGS
+    VALID_ARGS=$(getopt -o b:r:o:t:l:hV --long bam:,reference:,output:,threads:,log-level:,help,version -- "$@") \
+        || { show_help; return 1; }
 
-eval set -- "$VALID_ARGS"
-while [ : ]; do
-    case "$1" in
-        -h | --help)
-        show_help
-        exit 0
-        ;;
-        -b | --bam)
-            BAM=$2
-            shift 2
-            ;;
-        -r | --reference)
-            REF_DATA_DIR=$2
-            shift 2
-            ;;
-        -o | --output)
-            OUTDIR=$2
-            shift 2
-            ;;
-        -t | --threads)
-            THREADS=$2 
-            shift 2
-            ;;
-        --) 
-            shift 
-            break 
-            ;;
-        *)  
-            echo "Error: Unknown option $1" >&2
-            show_help
-            exit 1
-        ;;
+    eval set -- "$VALID_ARGS"
+    while [ : ]; do
+        case "$1" in
+            -h | --help) show_help; return 0 ;;
+            -V | --version) echo "scancestry $VERSION"; return 0 ;;
+            -b | --bam) BAM=$2; shift 2 ;;
+            -r | --reference) REF_DATA_DIR=$2; shift 2 ;;
+            -o | --output) OUTDIR=$2; shift 2 ;;
+            -t | --threads) THREADS=$2; shift 2 ;;
+            -l | --log-level) LOG_LEVEL=$2; shift 2 ;;
+            --) shift; break ;;
+            *) log ERROR "Unexpected option: $1"; show_help; return 1 ;;
+        esac
+    done
+
+    # Validate required args
+    [[ -n "$BAM" ]] || { log ERROR "--bam argument is required"; show_help; return 1; }
+    [[ -n "$REF_DATA_DIR" ]] || { log ERROR "--reference argument is required"; show_help; return 1; }
+    [[ -n "$OUTDIR" ]] || { log ERROR "--output argument is required"; show_help; return 1; }
+    [[ "$THREADS" =~ ^[0-9]+$ ]] && (( THREADS >= 1 )) \
+        || { log ERROR "--threads must be a positive integer, got: $THREADS"; return 1; }
+    case "$LOG_LEVEL" in
+        DEBUG|INFO|WARNING|ERROR) ;;
+        *) log ERROR "--log-level must be one of DEBUG, INFO, WARNING, ERROR (got: $LOG_LEVEL)"; return 1 ;;
     esac
-done
 
-# Check required arguments are actually provided ----
+    # Validate input files
+    [[ -f "$BAM" ]] \
+        || { log ERROR "BAM file not found: $BAM"; return 1; }
+    [[ -f "${BAM}.crai" || -f "${BAM}.bai" ]] \
+        || { log ERROR "BAM index file not found: ${BAM}.bai or ${BAM}.crai"; return 1; }
+    [[ -d "$REF_DATA_DIR" ]] \
+        || { log ERROR "Reference data directory not found: $REF_DATA_DIR"; return 1; }
 
-if [[ -z "$BAM" ]]; then
-    echo "Error: --bam argument is required" >&2
-    show_help
-    exit 1
-fi
+    mkdir -p "$OUTDIR" \
+        || { log ERROR "Failed to create output directory: $OUTDIR"; return 1; }
 
-if [[ -z "$REF_DATA_DIR" ]]; then
-    echo "Error: --reference argument is required" >&2
-    show_help
-    exit 1
-fi
+    # Reference data paths
+    local VCF_CSV_GLIMPSE="$REF_DATA_DIR/chr_vcf_locations_glimpse.csv"
+    local GLIMPSE_CSV="$REF_DATA_DIR/glimpse_chunks.csv"
+    local REF_VCF="$REF_DATA_DIR/gnomad.genomes.v3.1.2.hgdp_tgp.miss0.01.maf0.01.vcf.gz"
+    local REF_COORD="$REF_DATA_DIR/gnomad.genomes.v3.1.2.hgdp_tgp.miss0.01.maf0.01.pruned.RefPC.coord"
+    local REF_GENO="$REF_DATA_DIR/gnomad.genomes.v3.1.2.hgdp_tgp.miss0.01.maf0.01.geno"
+    local REF_FREQ="$REF_DATA_DIR/gnomad.genomes.v3.1.2.hgdp_tgp.phased_rare_snps.ancestry.miss0.05_updated_ids_updated_freqs_af01.frq"
+    local N_IND="$REF_DATA_DIR/gnomad.genomes.v3.1.2.hgdp_tgp.phased_rare_snps.ancestry.miss0.05_updated_ids.nInd"
+    local REF_METADATA="$REF_DATA_DIR/ref_ancestries_dt.csv"
+    local SAMPLE_NAME
+    SAMPLE_NAME=$(basename "$OUTDIR")
 
-if [[ -z "$OUTDIR" ]]; then
-    echo "Error: --output argument is required" >&2
-    show_help
-    exit 1
-fi
+    log STAGE "🚀 scancestry $VERSION starting for $SAMPLE_NAME"
 
-if ! [[ "$THREADS" =~ ^[0-9]+$ ]] || [[ "$THREADS" -lt 1 ]]; then
-    echo "Error: --threads must be a positive integer, got: ${THREADS}" >&2
-    exit 1
-fi
+    # Emit the parsed args as a single multi-line log entry so the banner stays
+    # tidy and it's obvious which values came from the CLI. Embedded newlines
+    # are preserved by printf, so only the first line carries the [INFO] prefix.
+    log INFO "Specified arguments:
+    bam        : $BAM
+    reference  : $REF_DATA_DIR
+    output     : $OUTDIR
+    threads    : $THREADS
+    log-level  : $LOG_LEVEL"
 
-echo "
-Provided arguments:
-    --bam ${BAM}
-    --reference ${REF_DATA_DIR}
-    --output ${OUTDIR}
-    --threads ${THREADS}
-"
+    # Check reference files exist
+    local hint="Please ensure the reference dataset was downloaded and configured correctly."
+    [[ -f "$VCF_CSV_GLIMPSE" ]] || { log ERROR "Missing GLIMPSE VCF CSV: $VCF_CSV_GLIMPSE. $hint"; return 1; }
+    [[ -f "$GLIMPSE_CSV" ]] || { log ERROR "Missing GLIMPSE CSV: $GLIMPSE_CSV. $hint"; return 1; }
+    [[ -f "$REF_VCF" ]] || { log ERROR "Missing reference VCF: $REF_VCF. $hint"; return 1; }
+    [[ -f "$REF_COORD" ]] || { log ERROR "Missing reference PCA coordinates: $REF_COORD. $hint"; return 1; }
+    [[ -f "$REF_GENO" ]] || { log ERROR "Missing reference geno file: $REF_GENO. $hint"; return 1; }
+    [[ -f "$REF_FREQ" ]] || { log ERROR "Missing reference frequency file: $REF_FREQ. $hint"; return 1; }
+    [[ -f "$N_IND" ]] || { log ERROR "Missing reference nInd file: $N_IND. $hint"; return 1; }
+    [[ -f "$REF_METADATA" ]] || { log ERROR "Missing reference ancestry metadata: $REF_METADATA. $hint"; return 1; }
 
-# Arg validation ---- 
+    # Detect chr-notation style from BAM header
+    local FIRST_SQ
+    FIRST_SQ=$(samtools view -H "$BAM" | awk '/^@SQ/{n=split($2,a,":"); if (n>=2) {print a[2]; exit}}') \
+        || { log ERROR "Could not read @SQ headers from BAM/CRAM: $BAM"; return 1; }
+    [[ -n "$FIRST_SQ" ]] \
+        || { log ERROR "Could not read @SQ headers from BAM/CRAM: $BAM (file empty, missing header, or unreadable)"; return 1; }
 
-if [ ! -f "${BAM}" ]; then
-    echo "Error: BAM file not found at provided location: ${BAM}"
-    exit 1
-fi
-if [ ! -f "${BAM}.crai" ] && [ ! -f "${BAM}.bai" ]; then
-    echo "Error: BAM index file not found at provided location: ${BAM}.bai"
-    exit 1
-fi
-if [ ! -d "${REF_DATA_DIR}" ]; then
-    echo "Error: Reference data directory not found at provided location: ${REF_DATA_DIR}"
-    exit 1
-fi
+    local VCF_CSV
+    if [[ "$FIRST_SQ" == chr* ]]; then
+        log INFO "BAM file is using UCSC (chr) notation"
+        VCF_CSV="$REF_DATA_DIR/chr_vcf_locations_cellsnplite_chr.csv"
+    else
+        log INFO "BAM file is using ENSEMBL/NCBI (non-chr) notation"
+        VCF_CSV="$REF_DATA_DIR/chr_vcf_locations_cellsnplite_non_chr.csv"
+    fi
+    [[ -f "$VCF_CSV" ]] \
+        || { log ERROR "VCF CSV for cellsnp-lite not found: $VCF_CSV"; return 1; }
 
+    # Output / intermediate dirs
+    local CELLSNP_OUTDIR="$OUTDIR/cellsnp-lite"
+    local GLIMPSE_OUTDIR="$OUTDIR/glimpse"
+    local PRUNING_OUTDIR="$OUTDIR/pruning"
+    local PCA_OUTDIR="$OUTDIR/pca"
+    local ADMIX_OUTDIR="$OUTDIR/admix"
 
-mkdir -p "${OUTDIR}"
+    # run pipeline stages
 
-# Configure reference data paths ---- 
+    log STAGE "📞 Running stage 1: cellsnp-lite SNP calling ..."
+    python /scancestry/scripts/01_call_snp.py \
+            --bam="$BAM" \
+            --vcf-csv="$VCF_CSV" \
+            --outdir="$CELLSNP_OUTDIR" \
+            --threads="$THREADS" \
+            --log-level="$LOG_LEVEL" \
+        || { log ERROR "❌ Stage 1 (cellsnp-lite SNP calling) failed; stopping pipeline."; return 1; }
 
-VCF_CSV_GLIMPSE=${REF_DATA_DIR}/chr_vcf_locations_glimpse.csv # path to vcfs used by drew's pipline for phasing ; contains sample genotypes for 300k samples
-GLIMPSE_CSV=${REF_DATA_DIR}/glimpse_chunks.csv
-REF_VCF=${REF_DATA_DIR}/gnomad.genomes.v3.1.2.hgdp_tgp.miss0.01.maf0.01.vcf.gz
-REF_COORD=${REF_DATA_DIR}/gnomad.genomes.v3.1.2.hgdp_tgp.miss0.01.maf0.01.pruned.RefPC.coord
-REF_GENO=${REF_DATA_DIR}/gnomad.genomes.v3.1.2.hgdp_tgp.miss0.01.maf0.01.geno
-REF_FREQ=${REF_DATA_DIR}/gnomad.genomes.v3.1.2.hgdp_tgp.phased_rare_snps.ancestry.miss0.05_updated_ids_updated_freqs_af01.frq
-N_IND=${REF_DATA_DIR}/gnomad.genomes.v3.1.2.hgdp_tgp.phased_rare_snps.ancestry.miss0.05_updated_ids.nInd
-REF_METADATA=${REF_DATA_DIR}/ref_ancestries_dt.csv
-SAMPLE_NAME=$(basename "${OUTDIR}")
+    log STAGE "🧬 Running stage 2: GLIMPSE phasing ..."
+    python /scancestry/scripts/02_phasing.py \
+            --vcf-csv="$VCF_CSV_GLIMPSE" \
+            --input-snps="$CELLSNP_OUTDIR" \
+            --glimpse-csv="$GLIMPSE_CSV" \
+            --outdir="$GLIMPSE_OUTDIR" \
+            --threads="$THREADS" \
+            --log-level="$LOG_LEVEL" \
+        || { log ERROR "❌ Stage 2 (GLIMPSE phasing) failed; stopping pipeline."; return 1; }
 
-# check that the reference files exist ----
+    log STAGE "✂️  Running stage 3: LD pruning ..."
+    python /scancestry/scripts/03_pruning.py \
+            --vcf-csv="$VCF_CSV_GLIMPSE" \
+            --phased-vcf-dir="$GLIMPSE_OUTDIR" \
+            --outdir="$PRUNING_OUTDIR" \
+            --threads="$THREADS" \
+            --log-level="$LOG_LEVEL" \
+        || { log ERROR "❌ Stage 3 (LD pruning) failed; stopping pipeline."; return 1; }
 
-if [ ! -f "${VCF_CSV_GLIMPSE}" ]; then
-    echo "Error: Reference directory is missing VCF CSV for GLIMPSE, expected location: ${VCF_CSV_GLIMPSE}
-    Please ensure that the reference dataset was downloaded and configured correctly."
-    exit 1
-fi
-if [ ! -f "${GLIMPSE_CSV}" ]; then
-    echo "Error: Reference directory is missing GLIMPSE CSV, expected location: ${GLIMPSE_CSV}
-    Please ensure that the reference dataset was downloaded and configured correctly."
-    exit 1
-fi
-if [ ! -f "${REF_VCF}" ]; then
-    echo "Error: Reference directory is missing reference VCF, expected location: ${REF_VCF}
-    Please ensure that the reference dataset was downloaded and configured correctly."
-    exit 1
-fi
-if [ ! -f "${REF_COORD}" ]; then
-    echo "Error: Reference directory is missing reference PCA coordinates, expected location:${REF_COORD}
-    Please ensure that the reference dataset was downloaded and configured correctly."
-    exit 1
-fi
-if [ ! -f "${REF_GENO}" ]; then
-    echo "Error: Reference directory is missing reference genotype file, expected location: ${REF_GENO}
-    Please ensure that the reference dataset was downloaded and configured correctly."
-    exit 1
-fi
-if [ ! -f "${REF_FREQ}" ]; then
-    echo "Error: Reference directory is missing reference frequency file, expected location: ${REF_FREQ}
-    Please ensure that the reference dataset was downloaded and configured correctly."
-    exit 1
-fi
-if [ ! -f "${N_IND}" ]; then
-    echo "Error: Reference directory is missing reference number of individuals file, expected location: ${N_IND}
-    Please ensure that the reference dataset was downloaded and configured correctly."
-    exit 1
-fi
-if [ ! -f "${REF_METADATA}" ]; then
-    echo "Error: Reference directory is missing reference ancestry metadata file, expected location: ${REF_METADATA}
-    Please ensure that the reference dataset was downloaded and configured correctly."
-    exit 1
-fi
+    log STAGE "📐 Running stage 4: TRACE PCA projection ..."
+    python /scancestry/scripts/04_genotype_pca.py \
+            --pruned-vcf="$PRUNING_OUTDIR" \
+            --outdir="$PCA_OUTDIR" \
+            --ref-coord="$REF_COORD" \
+            --ref-vcf="$REF_VCF" \
+            --threads="$THREADS" \
+            --log-level="$LOG_LEVEL" \
+        || { log ERROR "❌ Stage 4 (TRACE PCA projection) failed; stopping pipeline."; return 1; }
 
-# Use correct cellsnp reference based on BAM file notation style ----
+    log STAGE "🧮 Running stage 5: fastNGSadmix admixture estimation ..."
+    python /scancestry/scripts/05_estimate_admixture.py \
+            --pruned-vcf="$PRUNING_OUTDIR" \
+            --outdir="$ADMIX_OUTDIR" \
+            --ref-freq="$REF_FREQ" \
+            --n-ind="$N_IND" \
+            --threads="$THREADS" \
+            --log-level="$LOG_LEVEL" \
+        || { log ERROR "❌ Stage 5 (fastNGSadmix admixture estimation) failed; stopping pipeline."; return 1; }
 
-# Inspect the first @SQ header's SN: field to detect chr notation. Reading the
-# header only (samtools view -H) avoids needing a reference fasta for CRAM, and
-# matches the Python check in 01_call_snp.py:get_bam_chr_annotation_style.
-FIRST_SQ=$(samtools view -H "${BAM}" | awk '/^@SQ/{n=split($2,a,":"); if (n>=2) {print a[2]; exit}}')
+    log STAGE "📊 Running stage 6: PCA plot ..."
+    Rscript /scancestry/scripts/06_plot_pca.R \
+            --sample-coord "$PCA_OUTDIR/trace/superpop_pc10.ProPC.coord" \
+            --sample-name "$SAMPLE_NAME" \
+            --ref-coord "$REF_COORD" \
+            --ref-metadata-path "$REF_METADATA" \
+            --output "$PCA_OUTDIR/trace/pca_plot.png" \
+        || { log ERROR "❌ Stage 6 (PCA plot) failed; stopping pipeline."; return 1; }
 
-if [[ -z "${FIRST_SQ}" ]]; then
-    echo "Error: Could not read @SQ headers from BAM/CRAM: ${BAM}"
-    echo "       The file may be empty, missing a header, or unreadable."
-    exit 1
-fi
+    log STAGE "📈 Running stage 7: admixture plot ..."
+    Rscript /scancestry/scripts/07_plot_admixture.R \
+            --sample-admix-path "$ADMIX_OUTDIR/fastNGSadmix/continental_admixture_no_mideast.qopt" \
+            --sample-name "$SAMPLE_NAME" \
+            --output "$ADMIX_OUTDIR/fastNGSadmix/admix_plot.png" \
+        || { log ERROR "❌ Stage 7 (admixture plot) failed; stopping pipeline."; return 1; }
 
-if [[ "${FIRST_SQ}" == chr* ]]; then
-    echo "BAM file is using UCSC (chr) notation"
-    VCF_CSV="${REF_DATA_DIR}/chr_vcf_locations_cellsnplite_chr.csv"
-else
-    echo "BAM file is using ENSEMBL/NCBI (non-chr) notation"
-    VCF_CSV="${REF_DATA_DIR}/chr_vcf_locations_cellsnplite_non_chr.csv"
-fi
+    log STAGE "📋 Running stage 8: QC report ..."
+    python /scancestry/scripts/10_compile_results.py \
+            --outdir="$OUTDIR" \
+            --threads="$THREADS" \
+            --log-level="$LOG_LEVEL" \
+        || { log ERROR "❌ Stage 8 (QC report) failed; stopping pipeline."; return 1; }
 
-if [ ! -f "${VCF_CSV}" ]; then
-    echo "Error: VCF CSV for cellsnp-lite not found at ${VCF_CSV}"
-    exit 1
-fi
+    log INFO "✅ scAncestry pipeline complete for $SAMPLE_NAME"
+}
 
-
-# Output / intermediate files directories ----
-
-CELLSNP_OUTDIR=${OUTDIR}/cellsnp-lite
-GLIMPSE_OUTDIR=${OUTDIR}/glimpse
-PRUNING_OUTDIR=${OUTDIR}/pruning
-PCA_OUTDIR=${OUTDIR}/pca
-ADMIX_OUTDIR=${OUTDIR}/admix
-
-# RUN scAncestry for 1 sample -----
-
-# 1. Call SNPs
-
-python /scancestry/scripts/01_call_snp.py \
-        --bam="${BAM}" \
-        --vcf-csv="${VCF_CSV}" \
-        --outdir="${CELLSNP_OUTDIR}" \
-        --threads="${THREADS}" \
-    || { echo "❌ Stage 1 (cellsnp-lite SNP calling) failed; stopping pipeline." >&2; exit 1; }
-
-# 2. Phase
-
-python /scancestry/scripts/02_phasing.py \
-        --vcf-csv="${VCF_CSV_GLIMPSE}" \
-        --input-snps="${CELLSNP_OUTDIR}" \
-        --glimpse-csv="${GLIMPSE_CSV}" \
-        --outdir="${GLIMPSE_OUTDIR}" \
-        --threads="${THREADS}" \
-    || { echo "❌ Stage 2 (GLIMPSE phasing) failed; stopping pipeline." >&2; exit 1; }
-
-# 3. Prune
-
-python /scancestry/scripts/03_pruning.py \
-        --vcf-csv="${VCF_CSV_GLIMPSE}" \
-        --phased-vcf-dir="${GLIMPSE_OUTDIR}" \
-        --outdir="${PRUNING_OUTDIR}" \
-        --threads="${THREADS}" \
-    || { echo "❌ Stage 3 (LD pruning) failed; stopping pipeline." >&2; exit 1; }
-
-# 4. PCA
-
-python /scancestry/scripts/04_genotype_pca.py \
-        --pruned-vcf="${PRUNING_OUTDIR}" \
-        --outdir="${PCA_OUTDIR}" \
-        --ref-coord="${REF_COORD}" \
-        --ref-vcf="${REF_VCF}" \
-        --threads="${THREADS}" \
-    || { echo "❌ Stage 4 (TRACE PCA projection) failed; stopping pipeline." >&2; exit 1; }
-
-# 5. Admix
-
-python /scancestry/scripts/05_estimate_admixture.py \
-        --pruned-vcf="${PRUNING_OUTDIR}" \
-        --outdir="${ADMIX_OUTDIR}" \
-        --ref-freq="${REF_FREQ}" \
-        --n-ind="${N_IND}" \
-        --threads="${THREADS}" \
-    || { echo "❌ Stage 5 (fastNGSadmix admixture estimation) failed; stopping pipeline." >&2; exit 1; }
-
-# 6. Plot PCA
-
-Rscript /scancestry/scripts/06_plot_pca.R \
-        --sample-coord "${PCA_OUTDIR}/trace/superpop_pc10.ProPC.coord" \
-        --sample-name "${SAMPLE_NAME}" \
-        --ref-coord "${REF_COORD}" \
-        --ref-metadata-path "${REF_METADATA}" \
-        --output "${PCA_OUTDIR}/trace/pca_plot.png" \
-    || { echo "❌ Stage 6 (PCA plot) failed; stopping pipeline." >&2; exit 1; }
-
-
-# 7. Plot Admix
-
-Rscript /scancestry/scripts/07_plot_admixture.R \
-        --sample-admix-path "${ADMIX_OUTDIR}/fastNGSadmix/continental_admixture_no_mideast.qopt" \
-        --sample-name "${SAMPLE_NAME}" \
-        --output "${ADMIX_OUTDIR}/fastNGSadmix/admix_plot.png" \
-    || { echo "❌ Stage 7 (admixture plot) failed; stopping pipeline." >&2; exit 1; }
-
-# 8. Compile QC report
-
-python /scancestry/scripts/10_compile_results.py \
-    --outdir="${OUTDIR}" \
-    --threads="${THREADS}" \
-    || { echo "❌ Stage 8 (QC report) failed; stopping pipeline." >&2; exit 1; }
+main "$@"

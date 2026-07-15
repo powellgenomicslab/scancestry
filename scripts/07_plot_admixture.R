@@ -1,5 +1,7 @@
-library(tidyverse)
-library(argparse)
+suppressWarnings(suppressPackageStartupMessages({
+    library(tidyverse)
+    library(argparse)
+}))
 
 # Create a parser object
 parser <- ArgumentParser(description = "Script to generate admixture plot.")
@@ -41,7 +43,16 @@ colour_pal <- c(
     "African" = "#FBA927"
 )
 
-sample_admix <- read_delim(args$sample_admix_path, delim = " ") %>%
+# Explicit col_types silences readr's column-spec banner. The .qopt format has
+# a trailing empty field after each space-separated row, so readr invents a
+# blank column — `name_repair = "unique_quiet"` keeps that quiet. The empty
+# column is dropped downstream by drop_na().
+sample_admix <- read_delim(
+    args$sample_admix_path,
+    delim = " ",
+    col_types = cols(.default = col_double()),
+    name_repair = "unique_quiet"
+) %>%
     mutate(Sample = args$sample_name) %>%
     pivot_longer(-Sample, names_to = "Ancestral group", values_to = "Admixture percentage") %>%
     drop_na() %>% # remove rows containing NA - reading in the qopt format makes an NA column
