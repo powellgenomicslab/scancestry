@@ -12,12 +12,12 @@ add these when we make it public
 
 scAncestry calculates ancestry principal components and admixture percentages of individual samples from single-cell CRAM or BAM files using a built-in reference panel.
 
-#### Core features:
+#### Why use scAncestry?
+* Compute ancestry estimates that are consistent with whole-genome sequencing
+* Standardized reference panel (HGDP + 1000 Genomes) for reproducible estimates that are comparable across studies
 * Per-sample processing - run new samples without reprocessing the whole cohort
-* Standardized HGDP + 1000 Genomes reference panel for reproducible estimates that are comparable across studies
-* Outputs estimates that are consistent with whole-genome sequencing
-* Works across many single cell sequencing technologies, including scRNA-seq, scATAC-seq, and long-read sequencing
-* Fully containerized (Docker/Singularity) for easy installation on systems including HPC clusters 
+* Works across many single-cell sequencing technologies, including scRNA-seq, scATAC-seq, and long-read sequencing
+* Fully containerized (Docker/Singularity) for easy installation, including on HPC clusters 
 
 ## ⚡ Quick Start
 
@@ -34,7 +34,7 @@ singularity exec --bind /path scancestry_0.3.0.sif /scancestry/scripts/download_
 singularity exec --bind /path scancestry_0.3.0.sif scancestry --bam sample.bam --reference /path/to/ref_data --output /path/to/output
 ```
 
-See **Installation and setup** and the **Full usage guide** below for full details, including recommended input preprocessing.
+See [Installation and setup](#-installation-and-setup) and the [User guide](#-user-guide) below for full details, including recommended input preprocessing.
 
 ## 🌎 Overview
 
@@ -60,8 +60,6 @@ This table details how much time and memory is used to run scAncestry on some di
 ## 📦 Dependencies
 
 * [singularity](https://docs.sylabs.io/guides/3.5/user-guide/introduction.html)
-* `huggingface_hub` (bundled in the singularity image; used to download the reference dataset)
-* [rclone](https://rclone.org/) (optional fallback for downloading the reference dataset from Google Drive)
 
 ## 🔨 Installation and setup
 
@@ -96,11 +94,7 @@ BIND=/path                           # top directory to bind that has all files 
 singularity exec --bind "${BIND}" "${SIF}" /scancestry/scripts/download_ref.sh "${REF_DATA_DIR}"
 ```
 
-The script accepts:
-- `--source hf|rclone` &mdash; download source (default: `hf`)
-- `--repo <id>` &mdash; HF dataset repo id (default: `powellgenomicslab/scancestry-reference-data`)
-- `--parallel N` &mdash; number of parallel transfers (default: 4)
-- `--gdrive <remote>` &mdash; rclone remote name (only with `--source rclone`)
+An alternative rclone-based download path is also available via the `--source` and `--gdrive` flags (see below).
 
 <details>
 <summary><b>rclone fallback (legacy Google Drive download)</b></summary>
@@ -125,9 +119,9 @@ wget "https://www.dropbox.com/scl/fi/vdi1yvhavf1va5dcqtkvg/possorted_genome_cram
 ```
 
 
-## 🏎️ User guide
+## 📖 User guide
 
-Run scAncestry with the provided reference dataset (see Installation and setup above). Your data must be aligned to hg38 to use this reference.
+Run scAncestry with the provided reference dataset (see [Installation and setup](#-installation-and-setup) above). Your data must be aligned to hg38 to use this reference.
 
 ### 1. Preprocess input data: filter BAM on mismatching reads
 
@@ -180,7 +174,7 @@ singularity exec --bind "${BIND}" "${SIF}" samtools index "${CRAM_FILTERED}"
 ```
 
 ### 2. Run full scAncestry pipeline with the provided reference data
-We provide a [script](https://github.com/powellgenomicslab/scancestry/blob/main/scripts/scancestry.sh) (built into the singularity image) to automatically run scAncestry using the provided reference data, designed to be used in conjunction with the downloader script.
+We provide a [script](https://github.com/powellgenomicslab/scancestry/blob/main/scripts/scancestry.sh) (built into the singularity image) to automatically run scAncestry using the provided reference data, designed to be used in conjunction with the [downloader script](#run-the-download-script).
 We recommend running this with 22 cores with at least 4GB of memory per core for optimal performance.
 
 > [!NOTE]
