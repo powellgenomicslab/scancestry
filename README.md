@@ -13,7 +13,7 @@ add these when we make it public
 scAncestry calculates ancestry principal components and admixture percentages of individual samples from single-cell CRAM or BAM files using a built-in reference panel.
 
 #### Core features:
-* Per-sample processing — run new samples without reprocessing the whole cohort
+* Per-sample processing - run new samples without reprocessing the whole cohort
 * Standardized HGDP + 1000 Genomes reference panel for reproducible estimates that are comparable across studies
 * Outputs estimates that are consistent with whole-genome sequencing
 * Works across many single cell sequencing technologies, including scRNA-seq, scATAC-seq, and long-read sequencing
