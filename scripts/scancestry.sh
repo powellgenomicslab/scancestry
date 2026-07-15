@@ -18,8 +18,6 @@ VERSION="0.3.0"
 # Pad the whole [LEVEL] block to 9 chars ([WARNING] is the widest) so the `:` aligns.
 log() { printf '%s scancestry %-9s : %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "[$1]" "${*:2}"; }
 
-log_stage() { printf '%s scancestry %-9s : %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "[STAGE]" "$*"; }
-
 show_help() {
     cat << EOF
 Usage: $(basename "$0") [OPTIONS]
@@ -69,22 +67,22 @@ main() {
     eval set -- "$VALID_ARGS"
     while [ : ]; do
         case "$1" in
-            -h | --help)              show_help; return 0 ;;
-            -V | --version)           echo "scancestry $VERSION"; return 0 ;;
-            -b | --bam)               BAM=$2;          shift 2 ;;
-            -r | --reference)         REF_DATA_DIR=$2; shift 2 ;;
-            -o | --output)            OUTDIR=$2;       shift 2 ;;
-            -t | --threads)           THREADS=$2;      shift 2 ;;
-            -l | --log-level)         LOG_LEVEL=$2;    shift 2 ;;
+            -h | --help) show_help; return 0 ;;
+            -V | --version) echo "scancestry $VERSION"; return 0 ;;
+            -b | --bam) BAM=$2; shift 2 ;;
+            -r | --reference) REF_DATA_DIR=$2; shift 2 ;;
+            -o | --output) OUTDIR=$2; shift 2 ;;
+            -t | --threads) THREADS=$2; shift 2 ;;
+            -l | --log-level) LOG_LEVEL=$2; shift 2 ;;
             --) shift; break ;;
             *) log ERROR "Unexpected option: $1"; show_help; return 1 ;;
         esac
     done
 
     # Validate required args
-    [[ -n "$BAM"          ]] || { log ERROR "--bam argument is required"; show_help; return 1; }
+    [[ -n "$BAM" ]] || { log ERROR "--bam argument is required"; show_help; return 1; }
     [[ -n "$REF_DATA_DIR" ]] || { log ERROR "--reference argument is required"; show_help; return 1; }
-    [[ -n "$OUTDIR"       ]] || { log ERROR "--output argument is required"; show_help; return 1; }
+    [[ -n "$OUTDIR" ]] || { log ERROR "--output argument is required"; show_help; return 1; }
     [[ "$THREADS" =~ ^[0-9]+$ ]] && (( THREADS >= 1 )) \
         || { log ERROR "--threads must be a positive integer, got: $THREADS"; return 1; }
     case "$LOG_LEVEL" in
@@ -115,7 +113,7 @@ main() {
     local SAMPLE_NAME
     SAMPLE_NAME=$(basename "$OUTDIR")
 
-    log_stage "🚀 scancestry $VERSION starting for $SAMPLE_NAME"
+    log STAGE "🚀 scancestry $VERSION starting for $SAMPLE_NAME"
 
     # Emit the parsed args as a single multi-line log entry so the banner stays
     # tidy and it's obvious which values came from the CLI. Embedded newlines
@@ -130,13 +128,13 @@ main() {
     # Check reference files exist
     local hint="Please ensure the reference dataset was downloaded and configured correctly."
     [[ -f "$VCF_CSV_GLIMPSE" ]] || { log ERROR "Missing GLIMPSE VCF CSV: $VCF_CSV_GLIMPSE. $hint"; return 1; }
-    [[ -f "$GLIMPSE_CSV"     ]] || { log ERROR "Missing GLIMPSE CSV: $GLIMPSE_CSV. $hint"; return 1; }
-    [[ -f "$REF_VCF"         ]] || { log ERROR "Missing reference VCF: $REF_VCF. $hint"; return 1; }
-    [[ -f "$REF_COORD"       ]] || { log ERROR "Missing reference PCA coordinates: $REF_COORD. $hint"; return 1; }
-    [[ -f "$REF_GENO"        ]] || { log ERROR "Missing reference geno file: $REF_GENO. $hint"; return 1; }
-    [[ -f "$REF_FREQ"        ]] || { log ERROR "Missing reference frequency file: $REF_FREQ. $hint"; return 1; }
-    [[ -f "$N_IND"           ]] || { log ERROR "Missing reference nInd file: $N_IND. $hint"; return 1; }
-    [[ -f "$REF_METADATA"    ]] || { log ERROR "Missing reference ancestry metadata: $REF_METADATA. $hint"; return 1; }
+    [[ -f "$GLIMPSE_CSV" ]] || { log ERROR "Missing GLIMPSE CSV: $GLIMPSE_CSV. $hint"; return 1; }
+    [[ -f "$REF_VCF" ]] || { log ERROR "Missing reference VCF: $REF_VCF. $hint"; return 1; }
+    [[ -f "$REF_COORD" ]] || { log ERROR "Missing reference PCA coordinates: $REF_COORD. $hint"; return 1; }
+    [[ -f "$REF_GENO" ]] || { log ERROR "Missing reference geno file: $REF_GENO. $hint"; return 1; }
+    [[ -f "$REF_FREQ" ]] || { log ERROR "Missing reference frequency file: $REF_FREQ. $hint"; return 1; }
+    [[ -f "$N_IND" ]] || { log ERROR "Missing reference nInd file: $N_IND. $hint"; return 1; }
+    [[ -f "$REF_METADATA" ]] || { log ERROR "Missing reference ancestry metadata: $REF_METADATA. $hint"; return 1; }
 
     # Detect chr-notation style from BAM header
     local FIRST_SQ
@@ -163,9 +161,9 @@ main() {
     local PCA_OUTDIR="$OUTDIR/pca"
     local ADMIX_OUTDIR="$OUTDIR/admix"
 
-    # Pipeline stages
+    # run pipeline stages
 
-    log_stage "📞 Stage 1: cellsnp-lite SNP calling"
+    log STAGE "📞 Running stage 1: cellsnp-lite SNP calling ..."
     python /scancestry/scripts/01_call_snp.py \
             --bam="$BAM" \
             --vcf-csv="$VCF_CSV" \
@@ -174,7 +172,7 @@ main() {
             --log-level="$LOG_LEVEL" \
         || { log ERROR "❌ Stage 1 (cellsnp-lite SNP calling) failed; stopping pipeline."; return 1; }
 
-    log_stage "🧬 Stage 2: GLIMPSE phasing"
+    log STAGE "🧬 Running stage 2: GLIMPSE phasing ..."
     python /scancestry/scripts/02_phasing.py \
             --vcf-csv="$VCF_CSV_GLIMPSE" \
             --input-snps="$CELLSNP_OUTDIR" \
@@ -184,7 +182,7 @@ main() {
             --log-level="$LOG_LEVEL" \
         || { log ERROR "❌ Stage 2 (GLIMPSE phasing) failed; stopping pipeline."; return 1; }
 
-    log_stage "✂️  Stage 3: LD pruning"
+    log STAGE "✂️  Running stage 3: LD pruning ..."
     python /scancestry/scripts/03_pruning.py \
             --vcf-csv="$VCF_CSV_GLIMPSE" \
             --phased-vcf-dir="$GLIMPSE_OUTDIR" \
@@ -193,7 +191,7 @@ main() {
             --log-level="$LOG_LEVEL" \
         || { log ERROR "❌ Stage 3 (LD pruning) failed; stopping pipeline."; return 1; }
 
-    log_stage "📐 Stage 4: TRACE PCA projection"
+    log STAGE "📐 Running stage 4: TRACE PCA projection ..."
     python /scancestry/scripts/04_genotype_pca.py \
             --pruned-vcf="$PRUNING_OUTDIR" \
             --outdir="$PCA_OUTDIR" \
@@ -203,7 +201,7 @@ main() {
             --log-level="$LOG_LEVEL" \
         || { log ERROR "❌ Stage 4 (TRACE PCA projection) failed; stopping pipeline."; return 1; }
 
-    log_stage "🧮 Stage 5: fastNGSadmix admixture estimation"
+    log STAGE "🧮 Running stage 5: fastNGSadmix admixture estimation ..."
     python /scancestry/scripts/05_estimate_admixture.py \
             --pruned-vcf="$PRUNING_OUTDIR" \
             --outdir="$ADMIX_OUTDIR" \
@@ -213,7 +211,7 @@ main() {
             --log-level="$LOG_LEVEL" \
         || { log ERROR "❌ Stage 5 (fastNGSadmix admixture estimation) failed; stopping pipeline."; return 1; }
 
-    log_stage "📊 Stage 6: PCA plot"
+    log STAGE "📊 Running stage 6: PCA plot ..."
     Rscript /scancestry/scripts/06_plot_pca.R \
             --sample-coord "$PCA_OUTDIR/trace/superpop_pc10.ProPC.coord" \
             --sample-name "$SAMPLE_NAME" \
@@ -222,14 +220,14 @@ main() {
             --output "$PCA_OUTDIR/trace/pca_plot.png" \
         || { log ERROR "❌ Stage 6 (PCA plot) failed; stopping pipeline."; return 1; }
 
-    log_stage "📈 Stage 7: admixture plot"
+    log STAGE "📈 Running stage 7: admixture plot ..."
     Rscript /scancestry/scripts/07_plot_admixture.R \
             --sample-admix-path "$ADMIX_OUTDIR/fastNGSadmix/continental_admixture_no_mideast.qopt" \
             --sample-name "$SAMPLE_NAME" \
             --output "$ADMIX_OUTDIR/fastNGSadmix/admix_plot.png" \
         || { log ERROR "❌ Stage 7 (admixture plot) failed; stopping pipeline."; return 1; }
 
-    log_stage "📋 Stage 8: QC report"
+    log STAGE "📋 Running stage 8: QC report ..."
     python /scancestry/scripts/10_compile_results.py \
             --outdir="$OUTDIR" \
             --threads="$THREADS" \
