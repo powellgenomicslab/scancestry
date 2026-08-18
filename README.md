@@ -97,9 +97,9 @@ singularity exec --bind "${BIND}" "${SIF}" /scancestry/scripts/download_ref.sh "
 An alternative rclone-based download path is also available via the `--source` and `--gdrive` flags (see below).
 
 <details>
-<summary><b>rclone fallback (legacy Google Drive download)</b></summary>
+<summary><b>Downloading the reference with rclone (legacy Google Drive download)</b></summary>
 
-If HuggingFace is unavailable or you'd prefer the original [Google Drive folder](https://drive.google.com/drive/folders/1I2w7bqsPyPioAHf1S_fen6INXHJVtHlJ), pass `--source rclone`. You'll need [rclone](https://rclone.org/) installed and a Google Drive remote configured (**any account works**) &mdash; see the [rclone docs](https://rclone.org/drive/). On an HPC without a browser, answer `n` to `Use web browser to automatically authenticate rclone with remote?`.
+If HuggingFace is unavailable or you'd prefer the original [Google Drive folder](https://drive.google.com/drive/folders/1I2w7bqsPyPioAHf1S_fen6INXHJVtHlJ), pass `--source rclone`. You'll need [rclone](https://rclone.org/) installed and a Google Drive remote configured (**any account works**); see the [rclone docs](https://rclone.org/drive/). During the rclone configuration, if on an HPC without a browser, answer `n` to `Use web browser to automatically authenticate rclone with remote?`.
 
 ```
 RCLONE=`which rclone`
@@ -204,8 +204,6 @@ singularity exec --bind "${BIND}" "${SIF}" scancestry \
 ```
 
 > [!Tip]
-> The image symlinks the pipeline runner to `scancestry` on `$PATH` (`/usr/local/bin/scancestry`), so you can call it by name instead of the full script path. The older `singularity exec "${SIF}" /scancestry/scripts/scancestry.sh ...` form still works — same result.
->
 > Add `--log-level DEBUG` (default: `INFO`) for verbose per-chromosome logging when troubleshooting a failed run.
 
 ## 🌳 Results
